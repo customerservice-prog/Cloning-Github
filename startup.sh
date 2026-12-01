@@ -16,6 +16,9 @@ mkdir -p /data/gitea/templates/base /data/gitea/templates/repo /data/gitea/publi
 cp /opt/friendly/preview/index.html /data/gitea/public/assets/preview/index.html
 cp /opt/friendly/preview/demo.js /data/gitea/public/assets/preview/demo.js
 cp /opt/friendly/preview/demo.css /data/gitea/public/assets/preview/demo.css
+mkdir -p /data/gitea/public/assets/maze-munch
+cp /opt/friendly/maze-munch/index.html /opt/friendly/maze-munch/style.css /opt/friendly/maze-munch/core.js /opt/friendly/maze-munch/game.js /data/gitea/public/assets/maze-munch/
+rm -f /data/gitea/public/assets/friendly_game_ready
 cp /opt/friendly/footer-content.tmpl /data/gitea/templates/base/footer_content.tmpl
 cp /opt/friendly/native-navbar.tmpl /data/gitea/templates/base/head_navbar.tmpl
 cp /opt/friendly/repo-header.tmpl /data/gitea/templates/repo/header.tmpl
@@ -220,5 +223,5 @@ bootstrap_repo() (
   status ready
   echo "Initial private repository verified; temporary import identity removed."
 )
-(bootstrap_repo || echo "Initial repository import or verification remains incomplete.") &
+(sh /opt/friendly/seed-game.sh || echo "Maze Munch provisioning needs attention."; bootstrap_repo || echo "Initial repository import or verification remains incomplete.") &
 exec su-exec git:git env USER=git HOME=/data/git GITEA_CUSTOM=/data/gitea GITEA_WORK_DIR=/data/gitea gitea --config "$CONF" --work-path /data/gitea --custom-path /data/gitea web
