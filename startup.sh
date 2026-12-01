@@ -117,7 +117,7 @@ export GITEA__security__MIN_PASSWORD_LENGTH=12 GITEA__security__DISABLE_GIT_HOOK
 export GITEA__service__DISABLE_REGISTRATION=true GITEA__service__REQUIRE_SIGNIN_VIEW=true
 export GITEA__repository__FORCE_PRIVATE=true GITEA__repository__DEFAULT_PRIVATE=private
 # Gitea reads env-to-ini via its official startup helper; we use its CLI explicitly.
-if command -v environment-to-ini >/dev/null 2>&1; then environment-to-ini -c "$CONF"; fi
+if command -v environment-to-ini >/dev/null 2>&1; then environment-to-ini --config "$CONF"; fi
 chown git:git "$CONF"
 chmod 600 "$CONF"
 run_git() {
@@ -138,9 +138,9 @@ if [ -n "${GOOGLE_OAUTH_CLIENT_ID:-}" ] && [ -n "${GOOGLE_OAUTH_CLIENT_SECRET:-}
     set -eu
     AUTH_ID="$(run_git admin auth list | awk '$2 == "Google" {print $1; exit}')"
     if [ -n "$AUTH_ID" ]; then
-      run_git admin auth update-oauth --id "$AUTH_ID" --provider google --key "$GOOGLE_OAUTH_CLIENT_ID" --secret "$GOOGLE_OAUTH_CLIENT_SECRET" >/dev/null
+      run_git admin auth update-oauth --id "$AUTH_ID" --provider google --key "$GOOGLE_OAUTH_CLIENT_ID" --secret "$GOOGLE_OAUTH_CLIENT_SECRET" >/dev/null || exit 1
     else
-      run_git admin auth add-oauth --name Google --provider google --key "$GOOGLE_OAUTH_CLIENT_ID" --secret "$GOOGLE_OAUTH_CLIENT_SECRET" >/dev/null
+      run_git admin auth add-oauth --name Google --provider google --key "$GOOGLE_OAUTH_CLIENT_ID" --secret "$GOOGLE_OAUTH_CLIENT_SECRET" >/dev/null || exit 1
     fi
     echo "Google OAuth source configured. Existing-account linking required."
   )
