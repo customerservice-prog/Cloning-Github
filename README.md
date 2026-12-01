@@ -1,0 +1,17 @@
+# Friendly Git
+
+Private self-hosted Git forge running Gitea on Railway, with a custom light theme and independent branding.
+
+## Deploy
+
+Build the Dockerfile. Mount a persistent Railway volume at /data. Route HTTPS to port 3000 and set FRIENDLY_ROOT_URL to the complete public URL. Set FRIENDLY_ADMIN_USER, FRIENDLY_ADMIN_EMAIL and a unique strong FRIENDLY_ADMIN_PASSWORD in Railway Variables. The initial administrator must change their password at first login. Never commit credentials.
+
+On the first successful launch, the app imports this source repository as a private, independent Git repository. The initial repository is not a mirror and will not automatically track GitHub. The health endpoint /assets/friendly_ready is published after the initial import has been verified. Revoke the one-time, repository-scoped bootstrap-repository token from user Settings > Applications after initialization.
+
+## Storage and operations
+
+All Git repositories, SQLite data, configuration, attachments and LFS objects are persisted on /data. Use Railway volume backups and independent off-site Git backups. Sign-in is mandatory, public registration is disabled and repositories are forced private. Git over HTTPS is enabled, SSH and Actions runners are disabled by default. Existing GitHub repositories and deployment integrations must be migrated and tested separately before canceling paid GitHub services.
+
+## License
+
+Gitea is an open-source MIT-licensed project. Friendly Git is an independent deployment and theme, not affiliated with GitHub.

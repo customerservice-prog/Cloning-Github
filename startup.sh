@@ -90,4 +90,31 @@ if [ ! -f /data/gitea/.friendly-initialized ]; then
   touch /data/gitea/.friendly-initialized
 fi
 unset FRIENDLY_ADMIN_PASSWORD
-exec su-exec git:git env USER=git HOME=/data/git gitea --config "$CONF" --work-path /data/gitea web
+READY=/data/gitea/public/assets/friendly_ready
+rm -f "$READY"
+su-exec git:git env USER=git HOME=/data/git gitea --config "$CONF" --work-path /data/gitea web &
+pid=$!
+trap 'kill -TERM "$pid" 2>/dev/null || true' TERM INT EXIT
+for i in $(seq 1 90); do
+  if curl -fsS --max-time 3 http://127.0.0.1:3000/api/healthz >/dev/null 2>&1; then break; fi
+  kill -0 "$pid" 2>/dev/null || exit 1
+  sleep 1
+done
+ADMIN="${FRIENDLY_ADMIN_USER:-customerservice-prog}"
+if [ ! -f /data/gitea/.friendly-self-repo ]; then
+  TOKEN="$(run_git admin user generate-access-token --username "$ADMIN" --token-name "bootstrap-repository-$(date +%s)" --scopes write:repository --raw | tail -n 1)"
+  [ -n "$TOKEN" ]
+  API=http://127.0.0.1:3000/api/v1
+  if ! curl -fsS --max-time 20 -H "Authorization: token $TOKEN" "$API/repos/$ADMIN/Cloning-Github" >/tmp/friendly-repo.json; then
+    curl -fsS --max-time 120 -H "Authorization: token $TOKEN" -H "Content-Type: application/json" -X POST "$API/repos/migrate" --data "{\"clone_addr\":\"https://github.com/customerservice-prog/Cloning-Github.git\",\"repo_owner\":\"$ADMIN\",\"repo_name\":\"Cloning-Github\",\"description\":\"Friendly Git self-hosted platform source code\",\"service\":\"git\",\"private\":true,\"mirror\":false}" >/tmp/friendly-repo.json
+  fi
+  curl -fsS --max-time 20 -H "Authorization: token $TOKEN" "$API/repos/$ADMIN/Cloning-Github" >/tmp/friendly-repo.json
+  grep -Eq '"private"[[:space:]]*:[[:space:]]*true' /tmp/friendly-repo.json
+  unset TOKEN
+  rm -f /tmp/friendly-repo.json
+  touch /data/gitea/.friendly-self-repo
+  echo "Friendly Git initial private repository verified."
+fi
+printf 'ready\n' > "$READY"
+chmod 644 "$READY"
+wait "$pid"

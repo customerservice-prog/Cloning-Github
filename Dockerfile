@@ -1,4 +1,5 @@
 FROM docker.gitea.com/gitea:1
+RUN apk add --no-cache curl
 COPY startup.sh /usr/local/bin/friendly-start
 COPY theme-friendly.css /opt/friendly/theme-friendly.css
 COPY logo.svg /opt/friendly/logo.svg
