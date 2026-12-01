@@ -15,3 +15,7 @@ All Git repositories, SQLite data, configuration, attachments and LFS objects ar
 ## License
 
 Gitea is an open-source MIT-licensed project. Friendly Git is an independent deployment and theme, not affiliated with GitHub.
+
+## Dashboard
+
+The signed-in dashboard has a left repository sidebar, global repository search, a workspace search panel, real quick actions, open pull request list and native activity feed. It uses Gitea's native repository list and navigation routes; no AI provider is configured. The repository search and pull request panel use only the current user's permissions.

@@ -8,6 +8,12 @@ mkdir -p /data/git/repositories /data/gitea/conf /data/gitea/public/assets/css /
 cp /opt/friendly/theme-friendly.css /data/gitea/public/assets/css/theme-friendly.css
 cp /opt/friendly/logo.svg /data/gitea/public/assets/img/logo.svg
 cp /opt/friendly/logo.svg /data/gitea/public/assets/img/favicon.svg
+mkdir -p /data/gitea/templates/custom /data/gitea/templates/user/dashboard /data/gitea/public/assets/js
+cp /opt/friendly/dashboard.tmpl /data/gitea/templates/user/dashboard/dashboard.tmpl
+cp /opt/friendly/header.tmpl /data/gitea/templates/custom/header.tmpl
+cp /opt/friendly/friendly-layout.css /data/gitea/public/assets/css/friendly-layout.css
+cp /opt/friendly/friendly-layout.js /data/gitea/public/assets/js/friendly-layout.js
+chown -R git:git /data/gitea/templates /data/gitea/public
 CONF=/data/gitea/conf/app.ini
 URL="${FRIENDLY_ROOT_URL:-https://${RAILWAY_PUBLIC_DOMAIN:?Public domain required}/}"
 DOMAIN="$(printf '%s' "$URL" | sed 's#^https://##;s#/$##')"
