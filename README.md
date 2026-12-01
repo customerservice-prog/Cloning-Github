@@ -34,3 +34,6 @@ Actions and packages are enabled at the server level. The supplied .gitea/workfl
 
 ## Temporary guest preview
 The public home route shows a read-only dashboard preview by default. It contains no actual repository, user, pull request, or activity records. All real private repository access and modifying operations still require authentication. To restore a mandatory login homepage, set FRIENDLY_LANDING_PAGE=login in Railway Variables and redeploy. 
+
+## Dashboard parity audit
+See docs/PARITY-AUDIT.md for the reference comparison, route coverage, implementation details and limitations.

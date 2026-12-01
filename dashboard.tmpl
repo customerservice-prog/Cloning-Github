@@ -1,53 +1,66 @@
 {{template "base/head" .}}
-<div role="main" aria-label="Dashboard" class="page-content dashboard feeds fg-dashboard">
+<main role="main" aria-label="Dashboard" class="page-content dashboard feeds fg-dashboard fg-member-dashboard" data-fg-signed="true">
   <aside class="fg-sidebar">
     <nav class="fg-side-nav" aria-label="Dashboard navigation">
-      <a class="fg-nav-link fg-active" href="{{AppSubUrl}}/">{{svg "octicon-home"}}<span>Home</span>{{svg "octicon-pin"}}</a>
-      <a class="fg-nav-link" href="#fg-feed">{{svg "octicon-rss"}}<span>Feed</span></a>
+      <div class="fg-nav-row fg-active" data-fg-view-row="home"><a class="fg-nav-link" href="#fg-home" data-fg-view="home">{{svg "octicon-home" 16}}<span>Home</span></a><button type="button" class="fg-pin" data-fg-pin="home" aria-label="Set Home as homepage" aria-pressed="true">{{svg "octicon-pin" 16}}</button></div>
+      <div class="fg-nav-row" data-fg-view-row="feed"><a class="fg-nav-link" href="#fg-feed" data-fg-view="feed">{{svg "octicon-globe" 16}}<span>Feed</span></a><button type="button" class="fg-pin" data-fg-pin="feed" aria-label="Set Feed as homepage" aria-pressed="false">{{svg "octicon-pin" 16}}</button></div>
     </nav>
-    <div class="fg-sidebar-actions">
-      <a class="fg-green" href="{{AppSubUrl}}/repo/create">{{svg "octicon-repo"}} New</a>
-      <a href="{{AppSubUrl}}/repo/migrate" class="fg-outline">{{svg "octicon-repo-push"}} Import</a>
-    </div>
+    <section class="fg-pin-tip" id="fg-pin-tip">
+      <div class="fg-pin-tip-heading"><strong>Pin your homepage</strong><span class="fg-new">New</span></div>
+      <p>Choose whether Friendly Git opens to Home or Feed. Select the pin next to either one.</p>
+      <button type="button" class="fg-small-button" id="fg-dismiss-pin">Got it</button>
+    </section>
     <div class="fg-side-rule"></div>
-    <div class="fg-section-heading">Top repositories <a href="{{AppSubUrl}}/explore/repos" aria-label="Search repositories">{{svg "octicon-search"}}</a></div>
+    <div class="fg-section-heading fg-repo-heading"><span>Top repositories</span><a href="{{AppSubUrl}}/explore/repos" aria-label="Search repositories">{{svg "octicon-search" 16}}</a></div>
     {{template "user/dashboard/repolist" .}}
-    <div class="fg-side-rule"></div>
-    <a class="fg-nav-link" href="{{AppSubUrl}}/issues">{{svg "octicon-issue-opened"}} Issues</a>
-    <a class="fg-nav-link" href="{{AppSubUrl}}/pulls">{{svg "octicon-git-pull-request"}} Pull requests</a>
-    <a class="fg-nav-link" href="{{AppSubUrl}}/user/settings">{{svg "octicon-gear"}} Settings</a>
+    <div class="fg-sidebar-actions"><a class="fg-green" href="{{AppSubUrl}}/repo/create">{{svg "octicon-plus" 14}} New</a><a href="{{AppSubUrl}}/repo/migrate" class="fg-outline">{{svg "octicon-repo-push" 14}} Import</a></div>
+    <div class="fg-sidebar-context">{{template "user/dashboard/navbar" .}}</div>
   </aside>
-  <div class="fg-content">
-    <div class="fg-main">
-      {{template "base/alert" .}}
-      <div class="fg-welcome">{{svg "octicon-code" 32}}<h1>Welcome, {{.SignedUser.Name}}!</h1><span class="fg-private">Private workspace</span></div>
-      <form class="fg-search-card" action="{{AppSubUrl}}/explore/repos" method="get">
-        <label class="fg-sr" for="fg-workspace-search">Search repositories</label>
-        <input id="fg-workspace-search" name="q" placeholder="Search your repositories and projects…" autocomplete="off">
-        <div class="fg-search-bottom"><span class="fg-outline">{{svg "octicon-repo"}} All repositories</span><span class="fg-search-hint">Repository search</span><button class="fg-submit" type="submit" aria-label="Search repositories">{{svg "octicon-arrow-right" 22}}</button></div>
+  <div class="fg-content"><div class="fg-main">
+    {{template "base/alert" .}}
+    <div id="fg-home" data-fg-pane="home">
+      <div class="fg-welcome">{{svg "octicon-code" 24}}<h1><span id="fg-greeting">Welcome</span>, {{.SignedUser.Name}}!</h1><details class="fg-preview-menu"><summary><span class="fg-private">Preview</span>{{svg "octicon-triangle-down" 12}}</summary><div class="fg-mini-popover"><p>Customize your workspace using the sidebar pins.</p><a href="{{AppSubUrl}}/user/settings/appearance">Appearance settings</a></div></details></div>
+      <form class="fg-search-card ignore-dirty" id="fg-workspace-form" action="{{AppSubUrl}}/explore/repos" method="get">
+        <label class="fg-sr" for="fg-workspace-search">Search your workspace</label>
+        <textarea id="fg-workspace-search" name="q" placeholder="Search your repositories, issues, and pull requests…" autocomplete="off" rows="2"></textarea>
+        <div class="fg-search-bottom">
+          <label class="fg-mode-select">{{svg "octicon-search" 16}}<span class="fg-sr">Search type</span><select id="fg-search-mode"><option value="repos">Search</option><option value="issues">Issues</option><option value="pulls">Pull requests</option><option value="code">Code</option></select></label>
+          <label class="fg-mode-select fg-scope-select">{{svg "octicon-repo" 16}}<span class="fg-sr">Repository scope</span><select id="fg-repo-scope"><option value="">All repositories</option></select></label>
+          <a class="fg-square-button" href="{{AppSubUrl}}/repo/create" title="New repository" aria-label="New repository">{{svg "octicon-plus" 16}}</a>
+          <span class="fg-search-hint" id="fg-search-hint">Workspace search</span>
+          <button class="fg-submit" type="submit" aria-label="Search workspace">{{svg "octicon-arrow-right" 20}}</button>
+        </div>
       </form>
       <div class="fg-quick" aria-label="Quick actions">
-        <a class="fg-outline" href="{{AppSubUrl}}/issues">{{svg "octicon-issue-opened"}} Issues</a>
-        <a class="fg-outline" href="{{AppSubUrl}}/repo/create">{{svg "octicon-repo"}} New repository</a>
-        <a class="fg-outline" href="{{AppSubUrl}}/repo/migrate">{{svg "octicon-repo-push"}} Import repository</a>
-        <a class="fg-outline" href="{{AppSubUrl}}/pulls">{{svg "octicon-git-pull-request"}} Pull requests</a>
-        <a class="fg-outline" href="{{AppSubUrl}}/explore/repos">{{svg "octicon-git-branch"}} Browse code</a>
+        <a class="fg-outline" href="{{AppSubUrl}}/issues?q=bug">{{svg "octicon-bug" 16}} Debug</a>
+        <button type="button" class="fg-outline" data-fg-agent>{{svg "octicon-hubot" 16}} Agent</button>
+        <a class="fg-outline" data-fg-repo-action="issue" href="{{AppSubUrl}}/explore/repos" title="Choose a repository to create an issue">{{svg "octicon-issue-opened" 16}} Create issue</a>
+        <a class="fg-outline" data-fg-repo-action="code" href="{{AppSubUrl}}/explore/repos" title="Choose a repository to edit code">{{svg "octicon-file-code" 16}} Write code</a>
+        <details class="fg-quick-menu"><summary class="fg-outline">{{svg "octicon-git-branch" 16}} Git {{svg "octicon-triangle-down" 12}}</summary><div class="fg-mini-popover"><a href="{{AppSubUrl}}/repo/create">New repository</a><a href="{{AppSubUrl}}/repo/migrate">Import repository</a><a href="{{AppSubUrl}}/explore/repos">Browse repositories</a></div></details>
       </div>
-      <div class="fg-banner"><div><strong>Your code. Your infrastructure.</strong><p>Host, manage, and collaborate on your private repositories.</p></div><a href="{{AppSubUrl}}/repo/migrate" class="fg-outline">Import code</a></div>
-      <section class="fg-section">
-        <div class="fg-section-heading"><h2>Pull requests</h2><a href="{{AppSubUrl}}/pulls">View all</a></div>
-        <div id="fg-pr-list" class="fg-panel"><p class="fg-muted fg-empty">View and manage open pull requests in your workspace. <a href="{{AppSubUrl}}/pulls">Open pull requests</a></p></div>
+      <div class="fg-banner fg-launch-banner" id="fg-launch-banner"><div><strong>Bring your code to Friendly Git <span class="fg-new fg-green-badge">New</span></strong><p>Import existing Git repositories and manage them on your own infrastructure.</p></div><div class="fg-banner-actions"><a href="{{AppSubUrl}}/repo/migrate" class="fg-outline">Import repository</a><button type="button" class="fg-icon-button" data-fg-dismiss-banner aria-label="Dismiss banner">{{svg "octicon-x" 16}}</button></div></div>
+      <section class="fg-section fg-work-section">
+        <div class="fg-section-heading"><h2>Pull requests</h2><div class="fg-section-actions"><a href="{{AppSubUrl}}/pulls">View all</a><details class="fg-filter"><summary aria-label="Pull request filters">{{svg "octicon-filter" 16}}</summary><div class="fg-mini-popover"><a href="{{AppSubUrl}}/pulls?type=your_repositories&amp;state=open">Open in your repositories</a><a href="{{AppSubUrl}}/pulls?type=review_requested&amp;state=open">Review requested</a><a href="{{AppSubUrl}}/pulls?type=created_by&amp;state=closed">Closed by you</a></div></details></div></div>
+        <div id="fg-pr-list" class="fg-panel fg-work-list"><div class="fg-empty fg-muted">Loading pull requests… <a href="{{AppSubUrl}}/pulls">View all</a></div></div>
       </section>
-      <section class="fg-section" id="fg-feed">
-        <div class="fg-section-heading"><h2>Feed</h2><a href="{{AppSubUrl}}/">Refresh</a></div>
-        <div class="fg-panel fg-activity">
-        {{if .Page.Paginater.TotalPages}}{{template "user/dashboard/feeds" .}}{{else}}
-          <div class="fg-empty"><strong>Welcome to your activity feed</strong><p>New commits, repositories, issues and pull requests will appear here as you work.</p><a href="{{AppSubUrl}}/repo/create">Create a repository</a></div>
-        {{end}}
-        </div>
+      <section class="fg-section fg-work-section">
+        <div class="fg-section-heading"><h2>Issues</h2><div class="fg-section-actions"><a href="{{AppSubUrl}}/issues">View all</a><details class="fg-filter"><summary aria-label="Issue filters">{{svg "octicon-filter" 16}}</summary><div class="fg-mini-popover"><a href="{{AppSubUrl}}/issues?type=your_repositories&amp;state=open">Open in your repositories</a><a href="{{AppSubUrl}}/issues?type=assigned&amp;state=open">Assigned to you</a><a href="{{AppSubUrl}}/issues?type=created_by&amp;state=closed">Closed issues you created</a></div></details></div></div>
+        <div id="fg-issue-list" class="fg-panel fg-work-list"><div class="fg-empty fg-muted">Loading issues… <a href="{{AppSubUrl}}/issues">View all</a></div></div>
       </section>
-      <section class="fg-section fg-context">{{template "user/dashboard/navbar" .}}</section>
+      <section class="fg-section fg-panel fg-changelog" id="fg-changelog">
+        <h2>Latest from our changelog</h2>
+        <ol><li><time datetime="2026-12-01T23:18:49Z">Dec 1, 2026</time><a href="#fg-changelog">Added a guest dashboard preview</a></li><li><time datetime="2026-12-01T23:15:20Z">Dec 1, 2026</time><a href="#fg-changelog">Branded footer and workflow support</a></li><li><time datetime="2026-12-01T23:06:46Z">Dec 1, 2026</time><a href="#fg-changelog">Reorganized repository code pages</a></li><li><time datetime="2026-12-01T23:00:18Z">Dec 1, 2026</time><a href="#fg-changelog">New sign-in and navigation layout</a></li></ol>
+        <details class="fg-changelog-details"><summary>View changelog {{svg "octicon-arrow-right" 12}}</summary><p>Dec 1: Deployed the private Git service with persistent repository storage and a custom interface. Google sign-in requires configuration, and workflow execution requires a registered runner.</p><p>The platform is independently operated and built on open-source Gitea.</p></details>
+      </section>
     </div>
-  </div>
-</div>
+    <section class="fg-section" id="fg-feed" data-fg-pane="feed" hidden>
+      <div class="fg-section-heading"><h2>Feed</h2><a href="{{AppSubUrl}}/#fg-feed">Refresh</a></div>
+      <div class="fg-panel fg-activity">{{if .Page.Paginater.TotalPages}}{{template "user/dashboard/feeds" .}}{{else}}<div class="fg-empty"><strong>No activity yet</strong><p class="fg-muted">New commits, issues and pull requests will appear here as you work.</p><a href="{{AppSubUrl}}/repo/create">Create a repository</a></div>{{end}}</div>
+    </section>
+  </div></div>
+  <template id="fg-pr-icon">{{svg "octicon-git-pull-request" 16}}</template>
+  <template id="fg-issue-icon">{{svg "octicon-issue-opened" 16}}</template>
+  <template id="fg-comment-icon">{{svg "octicon-comment" 14}}</template>
+  <dialog id="fg-agent-dialog" class="fg-dialog" aria-labelledby="fg-agent-title"><div class="fg-dialog-heading"><h2 id="fg-agent-title">Friendly Git Agent</h2><button type="button" class="fg-icon-button" data-fg-close="fg-agent-dialog" aria-label="Close">{{svg "octicon-x" 18}}</button></div><p>AI coding agents are not connected yet. No code is sent to an AI provider from this workspace.</p><p>For now, use Issues, Pull requests and the native repository editor.</p><div class="fg-dialog-footer"><a class="fg-outline" href="{{AppSubUrl}}/issues">Open issues</a><button type="button" class="fg-green" data-fg-close="fg-agent-dialog">Close</button></div></dialog>
+</main>
 {{template "base/footer" .}}
