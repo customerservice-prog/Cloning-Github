@@ -19,3 +19,7 @@ Gitea is an open-source MIT-licensed project. Friendly Git is an independent dep
 ## Dashboard
 
 The signed-in dashboard has a left repository sidebar, global repository search, a workspace search panel, real quick actions, open pull request list and native activity feed. It uses Gitea's native repository list and navigation routes; no AI provider is configured. The repository search and pull request panel use only the current user's permissions.
+
+## Authentication and branding
+
+Unauthenticated visitors are redirected to the branded sign-in page. Native Gitea authentication, CSRF protection, password change and account controls remain intact. The custom home page is a fallback. The upstream engine is pinned to 1.27.3 to maintain template compatibility.

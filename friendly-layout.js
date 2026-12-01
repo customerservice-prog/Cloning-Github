@@ -12,7 +12,7 @@
       const summary=el("summary",null,"☰");summary.setAttribute("aria-label","Open navigation");menu.append(summary);
       const items=el("nav");items.setAttribute("aria-label","Workspace menu");
       for(const [title,route] of [["Home","/"],["Repositories","/explore/repos"],["New repository","/repo/create"],["Import repository","/repo/migrate"],["Issues","/issues"],["Pull requests","/pulls"],["Notifications","/notifications"],["Settings","/user/settings"]])items.append(link(title,route));
-      menu.append(items);nav.insertBefore(menu,logo);
+      menu.append(items);logo.parentElement.insertBefore(menu,logo);
       logo.after(link("Dashboard","/","fg-brand"));
       const search=el("form","fg-global-search");search.action=base+"/explore/repos";search.method="get";
       const input=el("input");input.name="q";input.placeholder="Type / to search";input.setAttribute("aria-label","Search repositories");

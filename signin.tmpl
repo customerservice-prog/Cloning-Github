@@ -1,0 +1,11 @@
+{{template "base/head" .}}
+<main role="main" class="page-content user signin fg-signin">
+  <div class="fg-login-wrap">
+    <a href="{{AppSubUrl}}/" class="fg-login-logo"><img src="{{AssetUrlPrefix}}/img/logo.svg" width="48" height="48" alt="Friendly Git"></a>
+    <h1>Sign in to Friendly Git</h1>
+    <div class="fg-login-form">{{template "user/auth/signin_inner" .}}</div>
+    <div class="fg-login-note">{{svg "octicon-lock"}} Private workspace · Authorized users only</div>
+    <p class="fg-login-foot">Your code. Your infrastructure.</p>
+  </div>
+</main>
+{{template "base/footer" .}}

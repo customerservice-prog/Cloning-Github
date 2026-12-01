@@ -8,8 +8,10 @@ mkdir -p /data/git/repositories /data/gitea/conf /data/gitea/public/assets/css /
 cp /opt/friendly/theme-friendly.css /data/gitea/public/assets/css/theme-friendly.css
 cp /opt/friendly/logo.svg /data/gitea/public/assets/img/logo.svg
 cp /opt/friendly/logo.svg /data/gitea/public/assets/img/favicon.svg
-mkdir -p /data/gitea/templates/custom /data/gitea/templates/user/dashboard /data/gitea/public/assets/js
+mkdir -p /data/gitea/templates/custom /data/gitea/templates/user/dashboard /data/gitea/templates/user/auth /data/gitea/public/assets/js
 cp /opt/friendly/dashboard.tmpl /data/gitea/templates/user/dashboard/dashboard.tmpl
+cp /opt/friendly/signin.tmpl /data/gitea/templates/user/auth/signin.tmpl
+cp /opt/friendly/home.tmpl /data/gitea/templates/home.tmpl
 cp /opt/friendly/header.tmpl /data/gitea/templates/custom/header.tmpl
 cp /opt/friendly/friendly-layout.css /data/gitea/public/assets/css/friendly-layout.css
 cp /opt/friendly/friendly-layout.js /data/gitea/public/assets/js/friendly-layout.js
@@ -50,6 +52,7 @@ DISABLE_SSH = true
 LFS_START_SERVER = true
 LFS_JWT_SECRET = $LFS_SECRET
 OFFLINE_MODE = true
+LANDING_PAGE = login
 
 [security]
 INSTALL_LOCK = true
@@ -82,10 +85,16 @@ MODE = console
 LEVEL = Info
 EOF
 fi
+# Update persisted settings as well as new installs, preserving all other data.
+if ! grep -Eq '^[[:space:]]*LANDING_PAGE[[:space:]]*=' "$CONF"; then
+  sed -i '/^\[server\][[:space:]]*$/a LANDING_PAGE = login' "$CONF"
+else
+  sed -i 's/^[[:space:]]*LANDING_PAGE[[:space:]]*=.*/LANDING_PAGE = login/' "$CONF"
+fi
 chown git:git /data /data/git /data/git/repositories /data/gitea /data/gitea/conf /data/gitea/public /data/gitea/public/assets /data/gitea/public/assets/css /data/gitea/public/assets/img /data/gitea/log "$CONF" /data/gitea/public/assets/css/theme-friendly.css /data/gitea/public/assets/img/logo.svg /data/gitea/public/assets/img/favicon.svg
 chmod 600 "$CONF"
 run_git() {
-  su-exec git:git env USER=git HOME=/data/git gitea --config "$CONF" --work-path /data/gitea "$@"
+  su-exec git:git env USER=git HOME=/data/git gitea --config "$CONF" --work-path /data/gitea --custom-path /data/gitea "$@"
 }
 if [ ! -f /data/gitea/.friendly-initialized ]; then
   : "${FRIENDLY_ADMIN_PASSWORD:?Set the initial password in Railway Variables}"
@@ -120,4 +129,4 @@ bootstrap_repo() (
   echo "Friendly Git initial private repository verified."
 )
 (bootstrap_repo || echo "Initial repository import could not be verified. Web service remains available; retry via Import repository.") &
-exec su-exec git:git env USER=git HOME=/data/git GITEA_CUSTOM=/data/gitea GITEA_WORK_DIR=/data/gitea gitea --config "$CONF" --work-path /data/gitea web
+exec su-exec git:git env USER=git HOME=/data/git GITEA_CUSTOM=/data/gitea GITEA_WORK_DIR=/data/gitea gitea --config "$CONF" --work-path /data/gitea --custom-path /data/gitea web
