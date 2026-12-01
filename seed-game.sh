@@ -43,13 +43,13 @@ PW="$(od -An -N28 -tx1 /dev/urandom | tr -d ' \n')Aa!9"
 printf '%s\n' "$BOT" > "$PENDING"
 run_git admin user create --username "$BOT" --email "$BOT@example.invalid" --password "$PW" --admin --must-change-password=false >/dev/null
 unset PW
-TOKEN="$(run_git admin user generate-access-token --username "$BOT" --token-name maze-munch-provision --scopes read:user,write:repository,write:issue --raw | tail -n 1)"
+TOKEN="$(run_git admin user generate-access-token --username "$BOT" --token-name maze-munch-provision --scopes write:user,write:repository,write:issue --raw | tail -n 1)"
 [ -n "$TOKEN" ]
 request() {
   method="$1"; url="$2"; shift 2
   curl -sS --max-time 25 -o "$TMP/response.json" -w '%{http_code}' -H "Authorization: token $TOKEN" -H "Sudo: $ADMIN" -H "Content-Type: application/json" -X "$method" "$url" "$@"
 }
-need() { if [ "$1" != "$2" ]; then echo "Unexpected HTTP $1 (expected $2)"; status "$3"; exit 1; fi; }
+need() { if [ "$1" != "$2" ]; then echo "Unexpected HTTP $1 (expected $2)"; status "$3-http-$1"; exit 1; fi; }
 status checking_owner_identity
 code="$(request GET "$API/user")"; need "$code" 200 identity_failed
 jq -e --arg owner "$ADMIN" '(.login|ascii_downcase)==($owner|ascii_downcase)' "$TMP/response.json" >/dev/null
