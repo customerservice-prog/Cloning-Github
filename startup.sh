@@ -13,6 +13,7 @@ cp /opt/friendly/dashboard.tmpl /data/gitea/templates/user/dashboard/dashboard.t
 cp /opt/friendly/signin.tmpl /data/gitea/templates/user/auth/signin.tmpl
 cp /opt/friendly/home.tmpl /data/gitea/templates/home.tmpl
 mkdir -p /data/gitea/templates/base /data/gitea/templates/repo
+cp /opt/friendly/footer-content.tmpl /data/gitea/templates/base/footer_content.tmpl
 cp /opt/friendly/native-navbar.tmpl /data/gitea/templates/base/head_navbar.tmpl
 cp /opt/friendly/repo-header.tmpl /data/gitea/templates/repo/header.tmpl
 cp /opt/friendly/repo-home.tmpl /data/gitea/templates/repo/home.tmpl
@@ -67,7 +68,9 @@ INSTALL_LOCK = true
 SECRET_KEY = $SECRET_KEY
 INTERNAL_TOKEN = $INTERNAL_TOKEN
 REVERSE_PROXY_LIMIT = 1
-PASSWORD_MIN_LENGTH = 12
+MIN_PASSWORD_LENGTH = 12
+DISABLE_GIT_HOOKS = true
+DISABLE_QUERY_AUTH_TOKEN = true
 
 [service]
 DISABLE_REGISTRATION = true
@@ -86,7 +89,13 @@ DEFAULT_THEME = friendly
 THEMES = friendly,gitea-dark,gitea-auto,gitea-light
 
 [actions]
-ENABLED = false
+ENABLED = true
+LOG_RETENTION_DAYS = 30
+ARTIFACT_RETENTION_DAYS = 14
+
+[oauth2_client]
+ENABLE_AUTO_REGISTRATION = false
+ACCOUNT_LINKING = login
 
 [log]
 MODE = console
@@ -101,6 +110,16 @@ else
 fi
 chown git:git /data /data/git /data/git/repositories /data/gitea /data/gitea/conf /data/gitea/public /data/gitea/public/assets /data/gitea/public/assets/css /data/gitea/public/assets/img /data/gitea/log "$CONF" /data/gitea/public/assets/css/theme-friendly.css /data/gitea/public/assets/img/logo.svg /data/gitea/public/assets/img/favicon.svg
 chmod 600 "$CONF"
+# Override persisted settings on every deployment without replacing the database or secrets.
+export GITEA__actions__ENABLED=true GITEA__actions__LOG_RETENTION_DAYS=30 GITEA__actions__ARTIFACT_RETENTION_DAYS=14
+export GITEA__packages__ENABLED=true GITEA__oauth2_client__ENABLE_AUTO_REGISTRATION=false GITEA__oauth2_client__ACCOUNT_LINKING=login
+export GITEA__security__MIN_PASSWORD_LENGTH=12 GITEA__security__DISABLE_GIT_HOOKS=true GITEA__security__DISABLE_QUERY_AUTH_TOKEN=true
+export GITEA__service__DISABLE_REGISTRATION=true GITEA__service__REQUIRE_SIGNIN_VIEW=true
+export GITEA__repository__FORCE_PRIVATE=true GITEA__repository__DEFAULT_PRIVATE=private
+# Gitea reads env-to-ini via its official startup helper; we use its CLI explicitly.
+if command -v environment-to-ini >/dev/null 2>&1; then environment-to-ini -c "$CONF"; fi
+chown git:git "$CONF"
+chmod 600 "$CONF"
 run_git() {
   su-exec git:git env USER=git HOME=/data/git gitea --config "$CONF" --work-path /data/gitea --custom-path /data/gitea "$@"
 }
@@ -113,6 +132,21 @@ if [ ! -f /data/gitea/.friendly-initialized ]; then
   touch /data/gitea/.friendly-initialized
 fi
 unset FRIENDLY_ADMIN_PASSWORD
+# Only register a real Google client when both credentials are configured.
+if [ -n "${GOOGLE_OAUTH_CLIENT_ID:-}" ] && [ -n "${GOOGLE_OAUTH_CLIENT_SECRET:-}" ]; then
+  configure_google() (
+    set -eu
+    AUTH_ID="$(run_git admin auth list | awk '$2 == "Google" {print $1; exit}')"
+    if [ -n "$AUTH_ID" ]; then
+      run_git admin auth update-oauth --id "$AUTH_ID" --provider google --key "$GOOGLE_OAUTH_CLIENT_ID" --secret "$GOOGLE_OAUTH_CLIENT_SECRET" >/dev/null
+    else
+      run_git admin auth add-oauth --name Google --provider google --key "$GOOGLE_OAUTH_CLIENT_ID" --secret "$GOOGLE_OAUTH_CLIENT_SECRET" >/dev/null
+    fi
+    echo "Google OAuth source configured. Existing-account linking required."
+  )
+  if ! configure_google; then echo "Google OAuth configuration failed; local login is still available."; fi
+fi
+unset GOOGLE_OAUTH_CLIENT_SECRET GOOGLE_OAUTH_CLIENT_ID
 # The web server must remain available regardless of migration outcome.
 bootstrap_repo() (
   set -eu

@@ -146,3 +146,10 @@ body:has(.fg-signin) .footer{font-size:12px;opacity:.85}
 .fg-repo-page #readme .markup{max-width:none;line-height:1.65;font-size:15px}.fg-repo-page #readme .markup h1,.fg-repo-page #readme .markup h2{border-bottom:1px solid var(--color-secondary,#d0d7de);padding-bottom:.3em}
 @media(max-width:1150px){.fg-repo-page .repo-grid-filelist-sidebar{grid-template-columns:minmax(0,1fr) minmax(200px,240px);column-gap:20px}#navbar.fg-native-navbar .fg-global-search{width:190px}.fg-commit-sha{display:none}}
 @media(max-width:820px){.fg-repo-page .repo-grid-filelist-sidebar{display:flex;flex-direction:column}.fg-repo-page .repo-home-filelist,.fg-repo-page .repo-home-sidebar-top,.fg-repo-page .repo-home-sidebar-bottom{width:100%}.fg-repo-content{padding:0 16px 32px!important}.fg-repo-header .fg-repo-titlebar{padding:14px 16px}.fg-repo-header .fg-repo-tabs{padding:0 12px}#navbar.fg-native-navbar{flex-wrap:wrap;padding:10px 12px!important}.fg-nav-tools{order:3;width:100%}#navbar.fg-native-navbar .fg-global-search{flex:1 1 auto;width:auto}#navbar.fg-native-navbar .navbar-right{margin-left:auto!important}.fg-repo-page #readme .file-view-container{padding:20px 16px}.fg-commit-age{display:none}}
+
+.fg-login-form .external-login-link{display:flex!important;align-items:center;justify-content:center;width:100%;gap:10px;background:var(--color-body,#fff)!important;border:1px solid var(--color-secondary,#d0d7de);border-radius:6px;color:inherit;min-height:38px;font-weight:600;box-shadow:none;margin:8px 0!important}
+.fg-login-form .external-login-link:hover{background:var(--color-hover,#f6f8fa)!important}
+.page-footer{font-size:12px;color:var(--color-text-light,#656d76)}
+.page-footer .left-links a{color:inherit;font-weight:500}
+.fg-deploy-card{border-top:1px solid var(--color-secondary,#d0d7de);padding-top:16px;margin-top:8px}
+.fg-deploy-card a{display:flex;align-items:center;gap:7px;margin-top:8px;font-weight:500}

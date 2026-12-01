@@ -1,0 +1,23 @@
+name: Security and quality
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Static source checks
+        run: |
+          sh -n startup.sh
+          test -s Dockerfile
+          test -s README.md
+          git diff --check HEAD
+          sh scripts/secret-check.sh

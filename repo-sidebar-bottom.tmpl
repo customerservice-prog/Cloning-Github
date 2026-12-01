@@ -1,4 +1,5 @@
 <div class="repo-home-sidebar-bottom flex-relaxed-list">
+{{if and (eq .Repository.Owner.Name "customerservice-prog") (eq .Repository.Name "Cloning-Github") .Permission.IsAdmin}}<div class="fg-deploy-card"><div class="repo-home-sidebar-header">Deployments</div><a href="https://railway.com/project/79ae340c-a154-4e2b-8bc2-2be023ecfcd1/service/f0170f24-25e6-4ecb-b49d-b02b97ad42ef?environmentId=940b3320-200b-496c-98ad-e4877eab3053" target="_blank" rel="noopener noreferrer">{{svg "octicon-rocket"}} Friendly Git / production</a><p class="fg-muted">View actual deployment history on Railway.</p></div>{{end}}
 	{{if .LatestRelease}}
 		<div class="divider"></div>
 		<div class="repo-home-sidebar-header">
