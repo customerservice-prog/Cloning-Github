@@ -1,10 +1,46 @@
 {{template "base/head" .}}
-<main role="main" class="page-content fg-signin">
-  <div class="fg-login-wrap">
-    <img src="{{AssetUrlPrefix}}/img/logo.svg" width="56" height="56" alt="Friendly Git">
-    <h1>Welcome to Friendly Git</h1>
-    <div class="fg-login-note">Your private code workspace</div>
-    <a class="fg-green fg-login-button" href="{{AppSubUrl}}/user/login">Sign in to Friendly Git</a>
-  </div>
+<main role="main" aria-label="Dashboard preview" class="page-content dashboard feeds fg-dashboard fg-guest-dashboard">
+  <aside class="fg-sidebar">
+    <nav class="fg-side-nav" aria-label="Dashboard navigation">
+      <a class="fg-nav-link fg-active" href="{{AppSubUrl}}/">{{svg "octicon-home"}}<span>Home</span>{{svg "octicon-pin"}}</a>
+      <a class="fg-nav-link" href="#fg-feed">{{svg "octicon-rss"}}<span>Feed</span></a>
+    </nav>
+    <div class="fg-sidebar-actions">
+      <a class="fg-green" href="{{AppSubUrl}}/repo/create">{{svg "octicon-repo"}} New</a>
+      <a class="fg-outline" href="{{AppSubUrl}}/repo/migrate">{{svg "octicon-repo-push"}} Import</a>
+    </div>
+    <div class="fg-side-rule"></div>
+    <div class="fg-section-heading">Top repositories <a href="{{AppSubUrl}}/explore/repos" aria-label="Search repositories">{{svg "octicon-search"}}</a></div>
+    <div class="fg-guest-empty">{{svg "octicon-lock" 20}}<p>Private repositories are hidden in guest view.</p><a href="{{AppSubUrl}}/user/login">Sign in to view repositories</a></div>
+    <div class="fg-side-rule"></div>
+    <a class="fg-nav-link" href="{{AppSubUrl}}/issues">{{svg "octicon-issue-opened"}} Issues</a>
+    <a class="fg-nav-link" href="{{AppSubUrl}}/pulls">{{svg "octicon-git-pull-request"}} Pull requests</a>
+    <a class="fg-nav-link" href="{{AppSubUrl}}/user/settings">{{svg "octicon-gear"}} Settings</a>
+  </aside>
+  <div class="fg-content"><div class="fg-main">
+    {{template "base/alert" .}}
+    <div class="fg-welcome">{{svg "octicon-code" 32}}<h1>Welcome to Friendly Git!</h1><span class="fg-private">Guest preview</span></div>
+    <form class="fg-search-card ignore-dirty" action="{{AppSubUrl}}/explore/repos" method="get">
+      <label class="fg-sr" for="fg-workspace-search">Search repositories</label>
+      <input id="fg-workspace-search" name="q" placeholder="Search repositories and projects…" autocomplete="off">
+      <div class="fg-search-bottom"><span class="fg-outline">{{svg "octicon-repo"}} All repositories</span><span class="fg-search-hint">Repository search</span><button class="fg-submit" type="submit" aria-label="Search repositories">{{svg "octicon-arrow-right" 22}}</button></div>
+    </form>
+    <div class="fg-quick" aria-label="Quick actions">
+      <a class="fg-outline" href="{{AppSubUrl}}/issues">{{svg "octicon-issue-opened"}} Issues</a>
+      <a class="fg-outline" href="{{AppSubUrl}}/repo/create">{{svg "octicon-repo"}} New repository</a>
+      <a class="fg-outline" href="{{AppSubUrl}}/repo/migrate">{{svg "octicon-repo-push"}} Import repository</a>
+      <a class="fg-outline" href="{{AppSubUrl}}/pulls">{{svg "octicon-git-pull-request"}} Pull requests</a>
+      <a class="fg-outline" href="{{AppSubUrl}}/explore/repos">{{svg "octicon-git-branch"}} Browse code</a>
+    </div>
+    <div class="fg-banner"><div><strong>Your code. Your infrastructure.</strong><p>You can preview the dashboard without signing in. Private data and editing remain protected.</p></div><a href="{{AppSubUrl}}/user/login" class="fg-green">Sign in</a></div>
+    <section class="fg-section">
+      <div class="fg-section-heading"><h2>Pull requests</h2><a href="{{AppSubUrl}}/pulls">View all</a></div>
+      <div class="fg-panel"><div class="fg-empty fg-muted">{{svg "octicon-lock"}} Sign in to see your pull requests.</div></div>
+    </section>
+    <section class="fg-section" id="fg-feed">
+      <div class="fg-section-heading"><h2>Feed</h2><a href="{{AppSubUrl}}/">Refresh</a></div>
+      <div class="fg-panel fg-activity"><div class="fg-empty"><strong>Welcome to your activity feed</strong><p class="fg-muted">Private activity is available after signing in.</p></div></div>
+    </section>
+  </div></div>
 </main>
 {{template "base/footer" .}}

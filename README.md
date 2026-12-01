@@ -31,3 +31,6 @@ Store the Google client ID and secret as GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH
 
 ## Workflows and security
 Actions and packages are enabled at the server level. The supplied .gitea/workflows/quality.yml performs shell syntax and basic tracked-file credential checks. An isolated compatible Gitea runner must be registered before workflows can execute. Never run untrusted workflow jobs on the Git server host or mount its repository volume into a runner. The scan is limited to selected secret patterns in the current commit, not full history, dependencies, or GitHub Advanced Security. Deployment links for the platform repository point to the real Railway project. Integrated AI agents require a separately configured provider and scoped permissions.
+
+## Temporary guest preview
+The public home route shows a read-only dashboard preview by default. It contains no actual repository, user, pull request, or activity records. All real private repository access and modifying operations still require authentication. To restore a mandatory login homepage, set FRIENDLY_LANDING_PAGE=login in Railway Variables and redeploy. 

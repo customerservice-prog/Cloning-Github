@@ -1,12 +1,12 @@
-<nav id="navbar" class="{{if and .IsSigned (not .MustChangePassword)}}fg-native-navbar{{end}}" aria-label="{{ctx.Locale.Tr "aria.navbar"}}">
+<nav id="navbar" class="{{if or .PageIsHome (and .IsSigned (not .MustChangePassword))}}fg-native-navbar{{end}}" aria-label="{{ctx.Locale.Tr "aria.navbar"}}">
 	<div class="navbar-left">
-{{if and .IsSigned (not .MustChangePassword)}}<details class="fg-menu"><summary aria-label="Open navigation">{{svg "octicon-three-bars" 20}}</summary><nav aria-label="Workspace navigation"><a href="{{AppSubUrl}}/">{{svg "octicon-home"}} Home</a><a href="{{AppSubUrl}}/explore/repos">{{svg "octicon-repo"}} Repositories</a><a href="{{AppSubUrl}}/issues">{{svg "octicon-issue-opened"}} Issues</a><a href="{{AppSubUrl}}/pulls">{{svg "octicon-git-pull-request"}} Pull requests</a><a href="{{AppSubUrl}}/repo/create">{{svg "octicon-plus"}} New repository</a>{{if not .DisableMigrations}}<a href="{{AppSubUrl}}/repo/migrate">{{svg "octicon-repo-push"}} Import repository</a>{{end}}<a href="{{AppSubUrl}}/notifications">{{svg "octicon-bell"}} Notifications</a><a href="{{AppSubUrl}}/user/settings">{{svg "octicon-gear"}} Settings</a></nav></details>{{end}}
+{{if or .PageIsHome (and .IsSigned (not .MustChangePassword))}}<details class="fg-menu"><summary aria-label="Open navigation">{{svg "octicon-three-bars" 20}}</summary><nav aria-label="Workspace navigation"><a href="{{AppSubUrl}}/">{{svg "octicon-home"}} Home</a><a href="{{AppSubUrl}}/explore/repos">{{svg "octicon-repo"}} Repositories</a><a href="{{AppSubUrl}}/issues">{{svg "octicon-issue-opened"}} Issues</a><a href="{{AppSubUrl}}/pulls">{{svg "octicon-git-pull-request"}} Pull requests</a><a href="{{AppSubUrl}}/repo/create">{{svg "octicon-plus"}} New repository</a>{{if not .DisableMigrations}}<a href="{{AppSubUrl}}/repo/migrate">{{svg "octicon-repo-push"}} Import repository</a>{{end}}<a href="{{AppSubUrl}}/notifications">{{svg "octicon-bell"}} Notifications</a><a href="{{AppSubUrl}}/user/settings">{{svg "octicon-gear"}} Settings</a></nav></details>{{end}}
 		<!-- the logo -->
 		<a class="item" id="navbar-logo" href="{{AppSubUrl}}/" aria-label="{{if .IsSigned}}{{ctx.Locale.Tr "dashboard"}}{{else}}{{ctx.Locale.Tr "home_title"}}{{end}}">
 			<img width="30" height="30" src="{{AssetUrlPrefix}}/img/logo.svg" alt="{{ctx.Locale.Tr "logo"}}" aria-hidden="true">
 		</a>
 
-		{{if and .IsSigned (not .MustChangePassword)}}<div class="fg-top-breadcrumb">{{with .Repository}}<a href="{{.Owner.HomeLink}}">{{.Owner.Name}}</a><span>/</span><a class="fg-repo-name" href="{{$.RepoLink}}">{{.Name}}</a>{{else}}<a class="fg-repo-name" href="{{AppSubUrl}}/">Dashboard</a>{{end}}</div>{{end}}
+		{{if or .PageIsHome (and .IsSigned (not .MustChangePassword))}}<div class="fg-top-breadcrumb">{{with .Repository}}<a href="{{.Owner.HomeLink}}">{{.Owner.Name}}</a><span>/</span><a class="fg-repo-name" href="{{$.RepoLink}}">{{.Name}}</a>{{else}}<a class="fg-repo-name" href="{{AppSubUrl}}/">Dashboard</a>{{end}}</div>{{end}}
 <!-- mobile right menu, it must be here because in mobile view, each item is a flex column, the first item is a full row column -->
 		<div class="ui secondary menu navbar-mobile-right only-mobile">
 			{{template "base/head_navbar_icons" dict "PageGlobalData" .PageGlobalData}}
@@ -42,7 +42,7 @@
 		{{end}}
 	</div>
 
-	{{if and .IsSigned (not .MustChangePassword)}}<div class="fg-nav-tools"><form class="fg-global-search ignore-dirty" action="{{AppSubUrl}}/explore/repos" method="get">{{svg "octicon-search"}}<input name="q" id="fg-global-query" aria-label="Search repositories" placeholder="Type / to search"><kbd>/</kbd></form><a class="fg-icon-link" href="{{AppSubUrl}}/issues" aria-label="All issues">{{svg "octicon-issue-opened" 18}}</a><a class="fg-icon-link" href="{{AppSubUrl}}/pulls" aria-label="All pull requests">{{svg "octicon-git-pull-request" 18}}</a><a class="fg-icon-link" href="{{AppSubUrl}}/explore/repos" aria-label="All repositories">{{svg "octicon-repo" 18}}</a></div>{{end}}
+	{{if or .PageIsHome (and .IsSigned (not .MustChangePassword))}}<div class="fg-nav-tools"><form class="fg-global-search ignore-dirty" action="{{AppSubUrl}}/explore/repos" method="get">{{svg "octicon-search"}}<input name="q" id="fg-global-query" aria-label="Search repositories" placeholder="Type / to search"><kbd>/</kbd></form><a class="fg-icon-link" href="{{AppSubUrl}}/issues" aria-label="All issues">{{svg "octicon-issue-opened" 18}}</a><a class="fg-icon-link" href="{{AppSubUrl}}/pulls" aria-label="All pull requests">{{svg "octicon-git-pull-request" 18}}</a><a class="fg-icon-link" href="{{AppSubUrl}}/explore/repos" aria-label="All repositories">{{svg "octicon-repo" 18}}</a></div>{{end}}
 <!-- the full dropdown menus -->
 	<div class="navbar-right">
 		{{if and .IsSigned .MustChangePassword}}

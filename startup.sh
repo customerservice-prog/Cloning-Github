@@ -26,6 +26,8 @@ cp /opt/friendly/friendly-layout.css /data/gitea/public/assets/css/friendly-layo
 cp /opt/friendly/friendly-layout.js /data/gitea/public/assets/js/friendly-layout.js
 chown -R git:git /data/gitea/templates /data/gitea/public
 CONF=/data/gitea/conf/app.ini
+LANDING="${FRIENDLY_LANDING_PAGE:-home}"
+case "$LANDING" in home|login) ;; *) LANDING=home ;; esac
 URL="${FRIENDLY_ROOT_URL:-https://${RAILWAY_PUBLIC_DOMAIN:?Public domain required}/}"
 DOMAIN="$(printf '%s' "$URL" | sed 's#^https://##;s#/$##')"
 if [ ! -f "$CONF" ]; then
@@ -61,7 +63,7 @@ DISABLE_SSH = true
 LFS_START_SERVER = true
 LFS_JWT_SECRET = $LFS_SECRET
 OFFLINE_MODE = true
-LANDING_PAGE = login
+LANDING_PAGE = $LANDING
 
 [security]
 INSTALL_LOCK = true
@@ -104,9 +106,9 @@ EOF
 fi
 # Update persisted settings as well as new installs, preserving all other data.
 if ! grep -Eq '^[[:space:]]*LANDING_PAGE[[:space:]]*=' "$CONF"; then
-  sed -i '/^\[server\][[:space:]]*$/a LANDING_PAGE = login' "$CONF"
+  sed -i "/^\\[server\\][[:space:]]*$/a LANDING_PAGE = $LANDING" "$CONF"
 else
-  sed -i 's/^[[:space:]]*LANDING_PAGE[[:space:]]*=.*/LANDING_PAGE = login/' "$CONF"
+  sed -i "s/^[[:space:]]*LANDING_PAGE[[:space:]]*=.*/LANDING_PAGE = $LANDING/" "$CONF"
 fi
 chown git:git /data /data/git /data/git/repositories /data/gitea /data/gitea/conf /data/gitea/public /data/gitea/public/assets /data/gitea/public/assets/css /data/gitea/public/assets/img /data/gitea/log "$CONF" /data/gitea/public/assets/css/theme-friendly.css /data/gitea/public/assets/img/logo.svg /data/gitea/public/assets/img/favicon.svg
 chmod 600 "$CONF"
@@ -115,6 +117,7 @@ export GITEA__actions__ENABLED=true GITEA__actions__LOG_RETENTION_DAYS=30 GITEA_
 export GITEA__packages__ENABLED=true GITEA__oauth2_client__ENABLE_AUTO_REGISTRATION=false GITEA__oauth2_client__ACCOUNT_LINKING=login
 export GITEA__security__MIN_PASSWORD_LENGTH=12 GITEA__security__DISABLE_GIT_HOOKS=true GITEA__security__DISABLE_QUERY_AUTH_TOKEN=true
 export GITEA__service__DISABLE_REGISTRATION=true GITEA__service__REQUIRE_SIGNIN_VIEW=true
+export GITEA__server__LANDING_PAGE="$LANDING"
 export GITEA__repository__FORCE_PRIVATE=true GITEA__repository__DEFAULT_PRIVATE=private
 # Gitea reads env-to-ini via its official startup helper; we use its CLI explicitly.
 if command -v environment-to-ini >/dev/null 2>&1; then environment-to-ini --config "$CONF"; fi
