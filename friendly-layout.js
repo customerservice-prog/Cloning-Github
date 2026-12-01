@@ -60,5 +60,13 @@
       panel.replaceChildren(fragment);
     }catch{fail()}
   }
+
+  // Guest navigation leads to explicitly labeled public demonstrations.
+  // Native private routes and all mutations continue to require sign-in.
+  if(!signed){
+    const dest={"/explore/repos":"repositories","/explore/code":"code","/issues":"issues","/pulls":"pulls","/user/settings":"settings","/user/settings/actions/runners":"actions"};
+    document.querySelectorAll("a[href]").forEach(a=>{try{const u=new URL(a.href,location.origin);if(u.origin!==location.origin)return;const key=u.pathname.slice(base.length);if(dest[key])a.href=base+"/assets/preview/index.html?view="+dest[key];}catch{}});
+    form?.addEventListener("submit",e=>{e.preventDefault();const m=mode?.value||"repos";const target=m==="repos"?"repositories":m;location.href=base+"/assets/preview/index.html?view="+target+"&q="+encodeURIComponent(search?.value||"")});
+  }
   loadWorkList("fg-pr-list","pulls");loadWorkList("fg-issue-list","issues");
 })();

@@ -37,3 +37,6 @@ The public home route shows a read-only dashboard preview by default. It contain
 
 ## Dashboard parity audit
 See docs/PARITY-AUDIT.md for the reference comparison, route coverage, implementation details and limitations.
+
+## Public demonstration
+Guest navigation includes read-only sample repository, code, issue, pull request, workflow and settings views. They are separate from the private native repository routes. No private user records are copied into these pages. The initial private platform repository import uses a temporary token-only bootstrap identity, removed after verification, and does not change the owner's password. The bootstrap status asset reports only readiness, not repository contents or credentials.

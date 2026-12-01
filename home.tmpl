@@ -12,7 +12,7 @@
     </section>
     <div class="fg-side-rule"></div>
     <div class="fg-section-heading fg-repo-heading"><span>Top repositories</span><a href="{{AppSubUrl}}/explore/repos" aria-label="Search repositories">{{svg "octicon-search" 16}}</a></div>
-    <div class="fg-guest-empty fg-repo-locked">{{svg "octicon-lock" 16}}<div><strong>Private repositories</strong><p>Sign in to view your repositories.</p><a href="{{AppSubUrl}}/user/login">Sign in</a></div></div>
+    <div class="fg-guest-empty fg-repo-locked">{{svg "octicon-lock" 16}}<div><strong>Private repositories</strong><p>Sign in to view your repositories.</p><a href="{{AppSubUrl}}/user/login">Sign in</a><br><a href="{{AppSubUrl}}/assets/preview/index.html?view=code">Explore sample repository</a></div></div>
     <div class="fg-sidebar-actions"><a class="fg-green" href="{{AppSubUrl}}/repo/create">{{svg "octicon-plus" 14}} New</a><a href="{{AppSubUrl}}/repo/migrate" class="fg-outline">{{svg "octicon-repo-push" 14}} Import</a></div>
     
   </aside>
@@ -40,11 +40,11 @@
       </div>
       <div class="fg-banner fg-launch-banner" id="fg-launch-banner"><div><strong>Bring your code to Friendly Git <span class="fg-new fg-green-badge">New</span></strong><p>Import existing Git repositories and manage them on your own infrastructure.</p></div><div class="fg-banner-actions"><a href="{{AppSubUrl}}/repo/migrate" class="fg-outline">Import repository</a><button type="button" class="fg-icon-button" data-fg-dismiss-banner aria-label="Dismiss banner">{{svg "octicon-x" 16}}</button></div></div>
       <section class="fg-section fg-work-section">
-        <div class="fg-section-heading"><h2>Pull requests</h2><div class="fg-section-actions"><a href="{{AppSubUrl}}/pulls">View all</a><details class="fg-filter"><summary aria-label="Pull request filters">{{svg "octicon-filter" 16}}</summary><div class="fg-mini-popover"><a href="{{AppSubUrl}}/pulls?type=your_repositories&amp;state=open">Open in your repositories</a><a href="{{AppSubUrl}}/pulls?type=review_requested&amp;state=open">Review requested</a><a href="{{AppSubUrl}}/pulls?type=created_by&amp;state=closed">Closed by you</a></div></details></div></div>
+        <div class="fg-section-heading"><h2>Pull requests</h2><div class="fg-section-actions"><a href="{{AppSubUrl}}/assets/preview/index.html?view=pulls">View all</a><details class="fg-filter"><summary aria-label="Pull request filters">{{svg "octicon-filter" 16}}</summary><div class="fg-mini-popover"><a href="{{AppSubUrl}}/pulls?type=your_repositories&amp;state=open">Open in your repositories</a><a href="{{AppSubUrl}}/pulls?type=review_requested&amp;state=open">Review requested</a><a href="{{AppSubUrl}}/pulls?type=created_by&amp;state=closed">Closed by you</a></div></details></div></div>
         <div id="fg-pr-list" class="fg-panel fg-work-list"><div class="fg-empty fg-muted">{{svg "octicon-lock" 16}} <a href="{{AppSubUrl}}/user/login">Sign in</a> to see your pull requests.</div></div>
       </section>
       <section class="fg-section fg-work-section">
-        <div class="fg-section-heading"><h2>Issues</h2><div class="fg-section-actions"><a href="{{AppSubUrl}}/issues">View all</a><details class="fg-filter"><summary aria-label="Issue filters">{{svg "octicon-filter" 16}}</summary><div class="fg-mini-popover"><a href="{{AppSubUrl}}/issues?type=your_repositories&amp;state=open">Open in your repositories</a><a href="{{AppSubUrl}}/issues?type=assigned&amp;state=open">Assigned to you</a><a href="{{AppSubUrl}}/issues?type=created_by&amp;state=closed">Closed issues you created</a></div></details></div></div>
+        <div class="fg-section-heading"><h2>Issues</h2><div class="fg-section-actions"><a href="{{AppSubUrl}}/assets/preview/index.html?view=issues">View all</a><details class="fg-filter"><summary aria-label="Issue filters">{{svg "octicon-filter" 16}}</summary><div class="fg-mini-popover"><a href="{{AppSubUrl}}/issues?type=your_repositories&amp;state=open">Open in your repositories</a><a href="{{AppSubUrl}}/issues?type=assigned&amp;state=open">Assigned to you</a><a href="{{AppSubUrl}}/issues?type=created_by&amp;state=closed">Closed issues you created</a></div></details></div></div>
         <div id="fg-issue-list" class="fg-panel fg-work-list"><div class="fg-empty fg-muted">{{svg "octicon-lock" 16}} <a href="{{AppSubUrl}}/user/login">Sign in</a> to see your issues.</div></div>
       </section>
       <section class="fg-section fg-panel fg-changelog" id="fg-changelog">

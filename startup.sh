@@ -12,7 +12,10 @@ mkdir -p /data/gitea/templates/custom /data/gitea/templates/user/dashboard /data
 cp /opt/friendly/dashboard.tmpl /data/gitea/templates/user/dashboard/dashboard.tmpl
 cp /opt/friendly/signin.tmpl /data/gitea/templates/user/auth/signin.tmpl
 cp /opt/friendly/home.tmpl /data/gitea/templates/home.tmpl
-mkdir -p /data/gitea/templates/base /data/gitea/templates/repo
+mkdir -p /data/gitea/templates/base /data/gitea/templates/repo /data/gitea/public/assets/preview
+cp /opt/friendly/preview/index.html /data/gitea/public/assets/preview/index.html
+cp /opt/friendly/preview/demo.js /data/gitea/public/assets/preview/demo.js
+cp /opt/friendly/preview/demo.css /data/gitea/public/assets/preview/demo.css
 cp /opt/friendly/footer-content.tmpl /data/gitea/templates/base/footer_content.tmpl
 cp /opt/friendly/native-navbar.tmpl /data/gitea/templates/base/head_navbar.tmpl
 cp /opt/friendly/repo-header.tmpl /data/gitea/templates/repo/header.tmpl
@@ -150,28 +153,72 @@ if [ -n "${GOOGLE_OAUTH_CLIENT_ID:-}" ] && [ -n "${GOOGLE_OAUTH_CLIENT_SECRET:-}
   if ! configure_google; then echo "Google OAuth configuration failed; local login is still available."; fi
 fi
 unset GOOGLE_OAUTH_CLIENT_SECRET GOOGLE_OAUTH_CLIENT_ID
-# The web server must remain available regardless of migration outcome.
+# Import the public upstream source into the owner's private repository.
+# Never reset the owner's password or run a public auto-login.
 bootstrap_repo() (
   set -eu
   ADMIN="${FRIENDLY_ADMIN_USER:-customerservice-prog}"
+  case "$ADMIN" in *[!a-zA-Z0-9_.-]*|'') exit 1 ;; esac
   MARKER=/data/gitea/.friendly-self-repo
-  [ ! -f "$MARKER" ] || exit 0
-  for i in $(seq 1 60); do
-    if curl -fsS --max-time 3 http://127.0.0.1:3000/api/healthz >/dev/null 2>&1; then break; fi
+  STATUS=/data/gitea/public/assets/friendly-bootstrap-status.json
+  REPO_DIR="/data/git/repositories/$(printf '%s' "$ADMIN" | tr '[:upper:]' '[:lower:]')/cloning-github.git"
+  PENDING=/data/gitea/conf/.friendly-import-bot
+  status() {
+    printf '{"initial_repository":"%s"}\n' "$1" > "${STATUS}.tmp"
+    chmod 644 "${STATUS}.tmp"
+    mv "${STATUS}.tmp" "$STATUS"
+  }
+  cleanup_pending() {
+    [ -f "$PENDING" ] || return 0
+    OLD="$(cat "$PENDING")"
+    case "$OLD" in friendly-import-[a-f0-9]*) ;; *) return 1 ;; esac
+    if run_git admin user list | awk -v name="$OLD" '$2==name{found=1} END{exit !found}'; then
+      run_git admin user delete --username "$OLD" >/dev/null || return 1
+    fi
+    rm -f "$PENDING"
+  }
+  cleanup_pending || { echo "Previous bootstrap identity cleanup needs attention."; exit 1; }
+  if [ -f "$MARKER" ] && [ -d "$REPO_DIR" ] && run_git_path_check="$(git --git-dir="$REPO_DIR" rev-parse --verify HEAD 2>/dev/null)"; then
+    status ready
+    exit 0
+  fi
+  status pending
+  healthy=false
+  for i in $(seq 1 45); do
+    if curl -fsS --max-time 3 http://127.0.0.1:3000/api/healthz >/dev/null 2>&1; then healthy=true; break; fi
     sleep 2
   done
-  TOKEN="$(run_git admin user generate-access-token --username "$ADMIN" --token-name "bootstrap-repository-$(date +%s)" --scopes write:repository --raw | tail -n 1)"
+  [ "$healthy" = true ] || exit 1
+  BOT="friendly-import-$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')"
+  printf '%s\n' "$BOT" > "$PENDING"
+  chmod 600 "$PENDING"
+  tmp="$(mktemp)"
+  cleanup() { rm -f "$tmp"; if ! cleanup_pending; then echo "Temporary import identity cleanup failed; will retry on restart."; fi; }
+  trap cleanup EXIT
+  trap 'exit 1' TERM INT
+  # The bot has no interactive password. A repository-scoped token is kept in memory only.
+  run_git admin user create --username "$BOT" --email "$BOT@example.invalid" --user-type bot --admin >/dev/null
+  TOKEN="$(run_git admin user generate-access-token --username "$BOT" --token-name self-import --scopes write:repository --raw | tail -n 1)"
   [ -n "$TOKEN" ]
   API=http://127.0.0.1:3000/api/v1
-  tmp="$(mktemp)"
-  trap 'rm -f "$tmp"' EXIT
-  if ! curl -fsS --max-time 15 -H "Authorization: token $TOKEN" "$API/repos/$ADMIN/Cloning-Github" >"$tmp"; then
-    curl -fsS --max-time 120 -H "Authorization: token $TOKEN" -H "Content-Type: application/json" -X POST "$API/repos/migrate" --data "{\"clone_addr\":\"https://github.com/customerservice-prog/Cloning-Github.git\",\"repo_owner\":\"$ADMIN\",\"repo_name\":\"Cloning-Github\",\"description\":\"Friendly Git platform source code\",\"service\":\"git\",\"private\":true,\"mirror\":false}" >"$tmp"
+  endpoint="$API/repos/$ADMIN/Cloning-Github"
+  code="$(curl -sS --max-time 20 -o "$tmp" -w '%{http_code}' -H "Authorization: token $TOKEN" "$endpoint")"
+  if [ "$code" = 404 ]; then
+    payload="$(jq -cn --arg owner "$ADMIN" '{clone_addr:"https://github.com/customerservice-prog/Cloning-Github.git",repo_owner:$owner,repo_name:"Cloning-Github",description:"Friendly Git platform source code",service:"git",private:true,mirror:false}')"
+    code="$(curl -sS --max-time 180 -o "$tmp" -w '%{http_code}' -H "Authorization: token $TOKEN" -H "Content-Type: application/json" -X POST "$API/repos/migrate" --data "$payload")"
+    [ "$code" = 201 ] || { echo "Initial repo import returned HTTP $code"; exit 1; }
+  elif [ "$code" != 200 ]; then
+    echo "Initial repo verification returned HTTP $code"
+    exit 1
   fi
-  curl -fsS --max-time 15 -H "Authorization: token $TOKEN" "$API/repos/$ADMIN/Cloning-Github" >"$tmp"
-  grep -Eq '"private"[[:space:]]*:[[:space:]]*true' "$tmp"
+  curl -fsS --max-time 20 -H "Authorization: token $TOKEN" "$endpoint" >"$tmp"
+  jq -e --arg owner "$ADMIN" '.private == true and .empty == false and (.owner.login | ascii_downcase) == ($owner | ascii_downcase)' "$tmp" >/dev/null
+  git --git-dir="$REPO_DIR" rev-parse --verify HEAD >/dev/null
+  unset TOKEN
+  cleanup_pending || exit 1
   touch "$MARKER"
-  echo "Friendly Git initial private repository verified."
+  status ready
+  echo "Initial private repository verified; temporary import identity removed."
 )
-(bootstrap_repo || echo "Initial repository import could not be verified. Web service remains available; retry via Import repository.") &
+(bootstrap_repo || echo "Initial repository import or verification remains incomplete.") &
 exec su-exec git:git env USER=git HOME=/data/git GITEA_CUSTOM=/data/gitea GITEA_WORK_DIR=/data/gitea gitea --config "$CONF" --work-path /data/gitea --custom-path /data/gitea web
