@@ -43,7 +43,7 @@ PW="$(od -An -N28 -tx1 /dev/urandom | tr -d ' \n')Aa!9"
 printf '%s\n' "$BOT" > "$PENDING"
 run_git admin user create --username "$BOT" --email "$BOT@example.invalid" --password "$PW" --admin --must-change-password=false >/dev/null
 unset PW
-TOKEN="$(run_git admin user generate-access-token --username "$BOT" --token-name maze-munch-provision --scopes write:user,write:repository,write:issue --raw | tail -n 1)"
+TOKEN="$(run_git admin user generate-access-token --username "$BOT" --token-name maze-munch-provision --scopes write:user,write:repository,write:issue,write:admin --raw | tail -n 1)"
 [ -n "$TOKEN" ]
 request() {
   method="$1"; url="$2"; shift 2
@@ -130,6 +130,30 @@ code="$(request GET "$EP/pulls?state=closed&limit=50")"; need "$code" 200 merge_
 jq -e --arg b "$BRANCH" 'any(.[]; .head.ref==$b and .base.ref=="main" and .merged==true)' "$TMP/response.json" >/dev/null || { status merge_readback_failed; exit 1; }
 code="$(request GET "$EP")"; need "$code" 200 repo_readback_failed
 jq -e '.private==true and .empty==false and .default_branch=="main"' "$TMP/response.json" >/dev/null
+# Authorize a dedicated, restricted, non-admin account to clone only this game.
+if [ -n "${MAZE_DEPLOY_USER:-}" ] && [ -n "${MAZE_DEPLOY_PASSWORD:-}" ]; then
+  DEPLOY_STATE=/data/gitea/conf/.maze-deploy-identity
+  DEPLOY_STATUS=/data/gitea/public/assets/maze-munch/deploy-access.json
+  deploy_status() { printf '{"stage":"%s"}\n' "$1" > "$DEPLOY_STATUS.tmp"; chmod 644 "$DEPLOY_STATUS.tmp"; mv "$DEPLOY_STATUS.tmp" "$DEPLOY_STATUS"; }
+  case "$MAZE_DEPLOY_USER" in maze-deploy-[a-f0-9]*) ;; *) deploy_status invalid_identity; exit 1;; esac
+  deploy_status configuring
+  users="$(run_git admin user list)"
+  if printf '%s\n' "$users" | awk -v n="$MAZE_DEPLOY_USER" '$2==n{found=1} END{exit !found}'; then
+    [ -f "$DEPLOY_STATE" ] && [ "$(cat "$DEPLOY_STATE")" = "$MAZE_DEPLOY_USER" ] || { deploy_status existing_account_not_modified; exit 1; }
+  else
+    run_git admin user create --username "$MAZE_DEPLOY_USER" --email "$MAZE_DEPLOY_USER@example.invalid" --password "$MAZE_DEPLOY_PASSWORD" --restricted --must-change-password=false >/dev/null
+    printf '%s\n' "$MAZE_DEPLOY_USER" > "$DEPLOY_STATE"
+  fi
+  # Set a zero repository creation limit and no organization creation rights.
+  code="$(request PATCH "$API/admin/users/$MAZE_DEPLOY_USER" --data '{"source_id":0,"admin":false,"active":true,"restricted":true,"max_repo_creation":0,"allow_create_organization":false,"visibility":"private","must_change_password":false}')"
+  if [ "$code" != 200 ]; then deploy_status "account_restriction_failed_http_$code"; exit 1; fi
+  code="$(request PUT "$EP/collaborators/$MAZE_DEPLOY_USER" --data '{"permission":"read"}')"
+  if [ "$code" != 204 ]; then deploy_status "collaborator_failed_http_$code"; exit 1; fi
+  code="$(request GET "$EP/collaborators/$MAZE_DEPLOY_USER/permission")"
+  if [ "$code" != 200 ] || ! jq -e '.permission == "read"' "$TMP/response.json" >/dev/null; then deploy_status permission_verification_failed; exit 1; fi
+  unset MAZE_DEPLOY_PASSWORD
+  deploy_status verified
+fi
 unset TOKEN
 cleanup || { status temporary_identity_cleanup_failed; exit 1; }
 status verified

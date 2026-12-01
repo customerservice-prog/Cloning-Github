@@ -224,4 +224,5 @@ bootstrap_repo() (
   echo "Initial private repository verified; temporary import identity removed."
 )
 (sh /opt/friendly/seed-game.sh || echo "Maze Munch provisioning needs attention."; bootstrap_repo || echo "Initial repository import or verification remains incomplete.") &
+unset MAZE_DEPLOY_PASSWORD
 exec su-exec git:git env USER=git HOME=/data/git GITEA_CUSTOM=/data/gitea GITEA_WORK_DIR=/data/gitea gitea --config "$CONF" --work-path /data/gitea --custom-path /data/gitea web
