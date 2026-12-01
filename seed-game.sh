@@ -21,7 +21,8 @@ cleanup() {
   [ -f "$PENDING" ] || return 0
   B="$(cat "$PENDING")"
   case "$B" in friendly-maze-seed-[a-f0-9]*) ;; *) return 1;; esac
-  if run_git admin user list | awk -v n="$B" '$2==n{found=1} END{exit !found}'; then
+  users="$(run_git admin user list)" || return 1
+  if printf '%s\n' "$users" | awk -v n="$B" '$2==n{found=1} END{exit !found}'; then
     run_git admin user delete --username "$B" >/dev/null || return 1
   fi
   rm -f "$PENDING"
@@ -34,7 +35,7 @@ for i in $(seq 1 45); do
   sleep 2
 done
 TMP="$(mktemp -d)"
-finish() { code=$?; rm -rf "$TMP"; if ! cleanup; then status temporary_identity_cleanup_failed; exit 1; fi; if [ "$code" -ne 0 ]; then echo "Maze Munch provisioning stopped safely."; fi; exit "$code"; }
+finish() { code=$?; rm -rf "$TMP"; if ! cleanup; then status temporary_identity_cleanup_failed; exit 1; fi; if [ "$code" -ne 0 ]; then echo "Maze Munch provisioning stopped safely."; if [ -f "$STATUS" ] && jq -e '.stage=="waiting_for_service"' "$STATUS" >/dev/null 2>&1; then status credential_or_startup_failed; fi; fi; exit "$code"; }
 trap finish EXIT
 trap 'exit 1' INT TERM
 BOT="friendly-maze-seed-$(od -An -N10 -tx1 /dev/urandom | tr -d ' \n')"
@@ -42,13 +43,14 @@ PW="$(od -An -N28 -tx1 /dev/urandom | tr -d ' \n')Aa!9"
 printf '%s\n' "$BOT" > "$PENDING"
 run_git admin user create --username "$BOT" --email "$BOT@example.invalid" --password "$PW" --admin --must-change-password=false >/dev/null
 unset PW
-TOKEN="$(run_git admin user generate-access-token --username "$BOT" --token-name maze-munch-provision --scopes write:repository,write:issue,write:admin --raw | tail -n 1)"
+TOKEN="$(run_git admin user generate-access-token --username "$BOT" --token-name maze-munch-provision --scopes read:user,write:repository,write:issue --raw | tail -n 1)"
 [ -n "$TOKEN" ]
 request() {
   method="$1"; url="$2"; shift 2
   curl -sS --max-time 25 -o "$TMP/response.json" -w '%{http_code}' -H "Authorization: token $TOKEN" -H "Sudo: $ADMIN" -H "Content-Type: application/json" -X "$method" "$url" "$@"
 }
 need() { if [ "$1" != "$2" ]; then echo "Unexpected HTTP $1 (expected $2)"; status "$3"; exit 1; fi; }
+status checking_owner_identity
 code="$(request GET "$API/user")"; need "$code" 200 identity_failed
 jq -e --arg owner "$ADMIN" '(.login|ascii_downcase)==($owner|ascii_downcase)' "$TMP/response.json" >/dev/null
 code="$(request GET "$EP")"
