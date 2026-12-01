@@ -41,7 +41,7 @@
       <section class="fg-section" id="fg-feed">
         <div class="fg-section-heading"><h2>Feed</h2><a href="{{AppSubUrl}}/">Refresh</a></div>
         <div class="fg-panel fg-activity">
-        {{if .Page.Paginator.TotalPages}}{{template "user/dashboard/feeds" .}}{{else}}
+        {{if .Page.Paginater.TotalPages}}{{template "user/dashboard/feeds" .}}{{else}}
           <div class="fg-empty"><strong>Welcome to your activity feed</strong><p>New commits, repositories, issues and pull requests will appear here as you work.</p><a href="{{AppSubUrl}}/repo/create">Create a repository</a></div>
         {{end}}
         </div>

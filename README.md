@@ -6,7 +6,7 @@ Private self-hosted Git forge running Gitea on Railway, with a custom light them
 
 Build the Dockerfile. Mount a persistent Railway volume at /data. Route HTTPS to port 3000 and set FRIENDLY_ROOT_URL to the complete public URL. Set FRIENDLY_ADMIN_USER, FRIENDLY_ADMIN_EMAIL and a unique strong FRIENDLY_ADMIN_PASSWORD in Railway Variables. The initial administrator must change their password at first login. Never commit credentials.
 
-On the first successful launch, the app imports this source repository as a private, independent Git repository. The initial repository is not a mirror and will not automatically track GitHub. The health endpoint /assets/friendly_ready is published after the initial import has been verified. Revoke the one-time, repository-scoped bootstrap-repository token from user Settings > Applications after initialization.
+On the first successful launch, the app imports this source repository as a private, independent Git repository. The initial repository is not a mirror and will not automatically track GitHub. The service health endpoint is /api/healthz. Initial repository import is independent of service readiness; an import error does not block startup. Revoke the one-time, repository-scoped bootstrap-repository token from user Settings > Applications after initialization.
 
 ## Storage and operations
 
