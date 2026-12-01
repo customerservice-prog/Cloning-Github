@@ -12,6 +12,14 @@ mkdir -p /data/gitea/templates/custom /data/gitea/templates/user/dashboard /data
 cp /opt/friendly/dashboard.tmpl /data/gitea/templates/user/dashboard/dashboard.tmpl
 cp /opt/friendly/signin.tmpl /data/gitea/templates/user/auth/signin.tmpl
 cp /opt/friendly/home.tmpl /data/gitea/templates/home.tmpl
+mkdir -p /data/gitea/templates/base /data/gitea/templates/repo
+cp /opt/friendly/native-navbar.tmpl /data/gitea/templates/base/head_navbar.tmpl
+cp /opt/friendly/repo-header.tmpl /data/gitea/templates/repo/header.tmpl
+cp /opt/friendly/repo-home.tmpl /data/gitea/templates/repo/home.tmpl
+cp /opt/friendly/repo-view-content.tmpl /data/gitea/templates/repo/view_content.tmpl
+cp /opt/friendly/repo-view-list.tmpl /data/gitea/templates/repo/view_list.tmpl
+cp /opt/friendly/repo-sidebar-top.tmpl /data/gitea/templates/repo/home_sidebar_top.tmpl
+cp /opt/friendly/repo-sidebar-bottom.tmpl /data/gitea/templates/repo/home_sidebar_bottom.tmpl
 cp /opt/friendly/header.tmpl /data/gitea/templates/custom/header.tmpl
 cp /opt/friendly/friendly-layout.css /data/gitea/public/assets/css/friendly-layout.css
 cp /opt/friendly/friendly-layout.js /data/gitea/public/assets/js/friendly-layout.js

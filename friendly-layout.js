@@ -5,7 +5,7 @@
   const link = (label, route, cls) => {const a=el("a",cls,label);a.href=base+route;return a;};
   const nav=document.getElementById("navbar");
   const dashboard=document.querySelector(".fg-dashboard");
-  if(nav && dashboard) {
+  if(nav && dashboard && !nav.classList.contains("fg-native-navbar")) {
     const logo=nav.querySelector("#navbar-logo");
     if(logo) {
       const menu=el("details","fg-menu");
@@ -24,6 +24,9 @@
       document.addEventListener("click",e=>{if(!menu.contains(e.target))menu.open=false;});
     }
   }
+  const query=document.getElementById("fg-global-query");const menu=nav?.querySelector(".fg-menu");
+  if(query)document.addEventListener("keydown",e=>{if(e.key==="/"&&!e.ctrlKey&&!e.metaKey&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||"")&&!document.activeElement?.isContentEditable){e.preventDefault();query.focus();}if(e.key==="Escape"&&menu)menu.open=false;});
+  if(menu)document.addEventListener("click",e=>{if(!menu.contains(e.target))menu.open=false;});
   const pr=document.getElementById("fg-pr-list");
   if(!pr)return;
   fetch(base+"/api/v1/repos/issues/search?type=pulls&state=open&limit=6",{credentials:"same-origin",headers:{"Accept":"application/json"}}).then(res=>{if(!res.ok)throw Error("Unavailable");return res.json();}).then(list=>{
