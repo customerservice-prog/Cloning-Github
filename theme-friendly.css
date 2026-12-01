@@ -1,0 +1,56 @@
+@import url("theme-gitea-light.css");
+:root {
+  --color-primary: #0969da;
+  --color-primary-dark-1: #0759bf;
+  --color-primary-dark-2: #054da4;
+  --color-primary-light-1: #218bff;
+  --color-primary-light-2: #54aeff;
+  --color-primary-alpha-10: #0969da1a;
+  --color-body: #ffffff;
+  --color-box-body: #ffffff;
+  --color-box-header: #f6f8fa;
+  --color-secondary: #d0d7de;
+  --color-secondary-dark-1: #afb8c1;
+  --color-secondary-light-1: #eaeef2;
+  --color-text: #1f2328;
+  --color-text-dark: #1f2328;
+  --color-text-light: #656d76;
+  --color-text-light-1: #656d76;
+  --color-text-light-2: #6e7781;
+  --color-navbar: #f6f8fa;
+  --color-nav-bg: #f6f8fa;
+  --color-hover: #f3f4f6;
+  --color-active: #eaeef2;
+  --color-input-background: #fff;
+  --color-input-border: #d0d7de;
+  --color-menu: #ffffff;
+  --color-card: #ffffff;
+  --color-green: #1a7f37;
+  --color-green-dark-1: #116329;
+  --border-radius: 6px;
+  --fonts-regular: -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  --fonts-monospace: ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+}
+body {font-family:var(--fonts-regular); font-size:14px;}
+#navbar {min-height:64px;border-bottom:1px solid #d0d7de;background:#f6f8fa;padding:12px 24px;}
+#navbar-logo img {width:32px;height:32px;}
+#navbar a.item {font-weight:600;border-radius:6px;}
+.ui.button, .ui.buttons .button, .ui.input input, .ui.menu, .ui.segment {border-radius:6px;}
+.ui.primary.button, .ui.green.button {background:#1f883d;color:white;font-weight:600;border:1px solid #1a7f37;box-shadow:0 1px 0 #1f23280a;}
+.ui.primary.button:hover,.ui.green.button:hover{background:#1a7f37;}
+.ui.menu .active.item {font-weight:600;}
+.ui.segment,.ui.card,.ui.cards>.card {box-shadow:none;border-color:#d0d7de;}
+.ui.header {font-weight:600;}
+.ui.table {border-color:#d0d7de;}
+.ui.table thead th {background:#f6f8fa;}
+.repository .header-wrapper {background:#f6f8fa;border-bottom:1px solid #d0d7de;}
+.repository .ui.tabular.menu {border-bottom:1px solid #d0d7de;}
+.repository .ui.tabular.menu .active.item {border:0;border-bottom:2px solid #fd8c73;background:transparent;color:#1f2328;}
+.dashboard.feeds .ui.container {max-width:1440px !important;width:100%;padding:24px 32px;}
+.dashboard.feeds .ui.grid > .column:has(.repos), .dashboard.feeds .ui.grid > .column:has(.repo-list) {order:-1;}
+.dashboard.feeds .ui.segment {padding:16px;}
+.dashboard.feeds .ui.header {font-size:18px;}
+.dashboard.feeds .ui.grid > .column {min-width:0;}
+a {text-decoration:none;}
+a:hover {text-decoration:underline;}
+@media(max-width:767px){#navbar{padding:10px 12px;}.dashboard.feeds .ui.container{padding:16px;}}
