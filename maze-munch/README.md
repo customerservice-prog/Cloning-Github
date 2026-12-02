@@ -1,15 +1,13 @@
-# Maze Munch
+# Maze Munch: Tent Takeover v2.0
 
-An original, independent neon maze-chase game for Friendly Git. Collect energy dots, evade sentinels, grab power dots, and clear increasingly fast levels. All visuals are drawn with Canvas; no third-party game assets or dependencies are used.
+An original Friendly Arcade game inspired by classic maze chases. Drive a striped event tent and collect stakes while escaping animated sledgehammers. All graphics are drawn by Canvas, with original shapes, lighting and particle effects.
 
 ## Play
-Open `index.html` in a modern browser, or serve this directory with any static HTTP server. Keyboard: arrows or WASD, Space to pause, R to restart. Mobile: swipe or use the direction buttons. Sound is optional, and best score is saved locally.
+Collect stakes (10 points), power ropes (50 points), and a timed supply crate (150 points plus a one-hit shield). Powered tents can catch hammers for combo bonuses. Press E or Shift, or tap Dash, to boost. Three connected layouts rotate as you advance: The Midway, Garden Party and Moonlight Festival. Hammers chase, anticipate turns, or patrol.
 
-## Test
-Run `npm test` with Node.js 20 or newer. Tests check maze connectivity, wall movement, turns, scoring, power dots, life loss, game over, level progression and enemy movement. No npm dependencies are needed.
+Arrows / WASD, touch direction controls, swipe, Space to pause, R to restart. Optional sound, saved best score and reduced-motion support.
 
-## Deploy
-Build the included Dockerfile for a standalone static deployment (port 8080). The Railway deployment of Friendly Git also provides a separate playable demonstration of this version. The private repository remains protected.
+## Test and deployment
+Use Node.js 20+ and run npm test. The suite checks layout connectivity, movement, collisions, scoring, shield, dash, power rope, crate expiration and level progression. The public Railway service follows the private Friendly Git main branch and activates only versions that pass tests. The Dockerfile supports standalone builds. No database or npm dependencies.
 
-## Workflow
-This repository is the first independent game project used to exercise Friendly Git's native repo creation, feature branch, pull request, merge and read-back checks. CI is defined under .gitea/workflows; workflow execution requires a configured runner.
+Version 2 retains the game's history through a feature branch and pull request.
