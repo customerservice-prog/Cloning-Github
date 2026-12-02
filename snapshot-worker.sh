@@ -54,7 +54,9 @@ summarize() {
     [ -f "$f" ] || continue
     case "$(jq -r '.state' "$f")" in verified) count=$((count+1));; empty_verified) count=$((count+1)); empty=$((empty+1));; *) failed=$((failed+1));; esac
   done < "$TMP/active-ids"
-  jq -cn --arg stage "$phase" --arg org "$ORG" --argjson total "$TOTAL" --argjson excluded "$EXCLUDED" --argjson verified "$count" --argjson empty "$empty" --argjson failed "$failed" '{stage:$stage,organization:$org,inventory_date:"2026-12-01",total:$total,excluded:$excluded,verified:$verified,empty_verified:$empty,needs_review:$failed,remaining:($total-$verified)}' > "$STATUS.tmp"
+  # Emit only aggregate failure categories, no names, tokens, or upstream error text.
+  jq -s --slurpfile inv "$TMP/active-inventory.json" '[.[] | select(.source_id as $id | any($inv[0].repos[]; (.id|tostring)==($id|tostring))) | select(.state!="verified" and .state!="empty_verified")] | group_by(.state) | map({state:.[0].state,count:length})' "$STATE"/results/*.json > "$TMP/failure-categories.json" 2>/dev/null || printf '[]\n' > "$TMP/failure-categories.json"
+  jq -cn --slurpfile failures "$TMP/failure-categories.json" --arg stage "$phase" --arg org "$ORG" --argjson total "$TOTAL" --argjson excluded "$EXCLUDED" --argjson verified "$count" --argjson empty "$empty" --argjson failed "$failed" '{stage:$stage,organization:$org,inventory_date:"2026-12-01",total:$total,excluded:$excluded,verified:$verified,empty_verified:$empty,needs_review:$failed,remaining:($total-$verified),failure_categories:$failures[0]}' > "$STATUS.tmp"
   chmod 644 "$STATUS.tmp"; mv "$STATUS.tmp" "$STATUS"
 }
 record() {
@@ -162,13 +164,59 @@ if [ "${GITHUB_SNAPSHOT_CLEANUP_ONLY:-false}" = true ]; then
   exit 0
 fi
 
-# No PAT is written to disk. Private imports wait until the owner supplies one.
+# Use a temporary protected header and Git config, never commit or print credentials.
+# The files live in the private temporary directory and the exit trap removes them.
 cat > "$TMP/askpass" <<'ASK'
 #!/bin/sh
-case "$1" in *Username*) printf '%s\n' 'x-access-token';; *) printf '%s\n' "${GITHUB_SNAPSHOT_TOKEN:-}";; esac
+case "$1" in *Username*) printf '%s\n' 'customerservice-prog';; *) printf '%s\n' "${GITHUB_SNAPSHOT_TOKEN:-}";; esac
 ASK
 chmod 700 "$TMP/askpass"
 export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="$TMP/askpass" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+DIAG=/data/gitea/public/assets/github-snapshot-auth-status.json
+probe_stage=no_token
+api_identity=000; api_repository=000; api_contents=000; git_read=false
+publish_probe() {
+  jq -cn --arg stage "$probe_stage" --arg identity "$api_identity" --arg repository "$api_repository" --arg contents "$api_contents" --argjson git_read "$git_read" '{stage:$stage,github_identity_http:$identity,private_repository_http:$repository,private_contents_http:$contents,private_git_read:$git_read}' > "$DIAG.tmp"
+  chmod 644 "$DIAG.tmp"; mv "$DIAG.tmp" "$DIAG"
+}
+if [ -n "${GITHUB_SNAPSHOT_TOKEN:-}" ]; then
+  # Handle accidental clipboard whitespace, without changing the actual token characters.
+  GITHUB_SNAPSHOT_TOKEN="$(printf '%s' "$GITHUB_SNAPSHOT_TOKEN" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+  export GITHUB_SNAPSHOT_TOKEN
+  case "$GITHUB_SNAPSHOT_TOKEN" in
+    ''|*[!a-zA-Z0-9_]*) probe_stage=invalid_token_format; publish_probe; summarize authorization_required; exit 0;;
+  esac
+  printf 'Authorization: Bearer %s\n' "$GITHUB_SNAPSHOT_TOKEN" > "$TMP/github-auth"
+  github_get() {
+    curl -sS --max-time 25 --header @"$TMP/github-auth" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' -o "$TMP/github-response" -w '%{http_code}' "https://api.github.com/$1"
+  }
+  # Choose one known nonempty private repo, rather than retrying all private repos on a bad credential.
+  sample="$(jq -r '[.repos[]|select(.visibility=="private" and .size_kib>0)]|sort_by(.size_kib)|.[0].name // empty' "$TMP/active-inventory.json")"
+  if [ -n "$sample" ]; then
+    api_identity="$(github_get user)" || api_identity=000
+    identity_ok=false
+    if [ "$api_identity" = 200 ] && jq -e --arg owner "$OWNER" '(.login|ascii_downcase)==($owner|ascii_downcase)' "$TMP/github-response" >/dev/null; then identity_ok=true; fi
+    if [ "$identity_ok" != true ]; then probe_stage=identity_not_authorized; publish_probe; summarize authorization_required; exit 0; fi
+    api_repository="$(github_get "repos/$OWNER/$sample")" || api_repository=000
+    if [ "$api_repository" != 200 ]; then probe_stage=private_repository_access_denied; publish_probe; summarize authorization_required; exit 0; fi
+    api_contents="$(github_get "repos/$OWNER/$sample/contents")" || api_contents=000
+    if [ "$api_contents" != 200 ]; then probe_stage=private_contents_access_denied; publish_probe; summarize authorization_required; exit 0; fi
+    # Basic auth uses the actual account name for personal access tokens. Header is host-scoped.
+    basic="$(printf '%s:%s' "$OWNER" "$GITHUB_SNAPSHOT_TOKEN" | base64 | tr -d '\n')"
+    printf '[http "https://github.com/"]\n\textraHeader = Authorization: Basic %s\n' "$basic" > "$TMP/git-auth.conf"
+    unset basic
+    export GIT_CONFIG_GLOBAL="$TMP/git-auth.conf"
+    if git -c credential.helper= -c http.version=HTTP/1.1 -c http.followRedirects=false ls-remote --refs --heads --tags "https://github.com/$OWNER/$sample.git" > "$TMP/probe-refs" 2>/dev/null; then
+      git_read=true; probe_stage=authorized
+    else
+      probe_stage=git_transport_failed; publish_probe; summarize authorization_required; exit 0
+    fi
+  else
+    probe_stage=no_private_repositories
+  fi
+  rm -f "$TMP/github-response" "$TMP/github-auth" "$TMP/probe-refs"
+fi
+publish_probe
 # An unauthenticated full GitHub metadata migration may hit the API rate limit.
 # Bound the anonymous pass; all remaining repositories wait for a read-only credential.
 anon_attempts=0
@@ -187,7 +235,7 @@ while IFS= read -r item; do
   summarize importing
   url="https://github.com/$OWNER/$name.git"
   # Use Git transport for an independently captured branch/tag manifest.
-  if ! git -c credential.helper= -c http.followRedirects=false ls-remote --refs --heads --tags "$url" > "$TMP/upstream" 2>/dev/null; then record source_access_failed "Git read unavailable"; continue; fi
+  if ! git -c credential.helper= -c http.version=HTTP/1.1 -c http.followRedirects=false ls-remote --refs --heads --tags "$url" > "$TMP/upstream" 2>/dev/null; then record source_access_failed "Git read unavailable"; continue; fi
   LC_ALL=C sort "$TMP/upstream" > "$TMP/expected"
   code="$(request GET "$API/repos/$ORG/$name")"
   if [ "$code" != 404 ]; then
