@@ -22,16 +22,39 @@ if [ -f "$STATE/inventory.json" ]; then
 else
   cp "$TMP/inventory.json" "$STATE/inventory.json"
 fi
-TOTAL="$(jq '.repos|length' "$STATE/inventory.json")"
+# Preserve the original inventory for the audit, and record explicit owner exclusions separately.
+if [ -n "${GITHUB_SNAPSHOT_EXCLUSIONS:-}" ]; then
+  printf '%s\n' "$GITHUB_SNAPSHOT_EXCLUSIONS" > "$TMP/exclusions-input"
+  jq -e --slurpfile original "$STATE/inventory.json" '
+    type=="array" and length>0 and ([.[].id]|unique|length)==length and
+    all(.[]; . as $e | any($original[0].repos[]; (.id|tostring)==($e.id|tostring) and .name==$e.name and .size_kib==0))
+  ' "$TMP/exclusions-input" >/dev/null
+  jq -Sc 'sort_by(.id)' "$TMP/exclusions-input" > "$TMP/exclusions.json"
+  if [ -f "$STATE/exclusions.json" ]; then
+    cmp -s "$STATE/exclusions.json" "$TMP/exclusions.json" || { echo "Exclusion set changed; review required."; exit 1; }
+  else
+    cp "$TMP/exclusions.json" "$STATE/exclusions.json"
+  fi
+elif [ -f "$STATE/exclusions.json" ]; then
+  cp "$STATE/exclusions.json" "$TMP/exclusions.json"
+else
+  printf '[]\n' > "$TMP/exclusions.json"
+fi
+jq --slurpfile ex "$TMP/exclusions.json" '.repos |= map(select((.id|tostring) as $id | (any($ex[0][]; (.id|tostring)==$id)|not)))' "$STATE/inventory.json" > "$TMP/active-inventory.json"
+jq -r '.repos[].id' "$TMP/active-inventory.json" > "$TMP/active-ids"
+TOTAL="$(jq '.repos|length' "$TMP/active-inventory.json")"
+EXCLUDED="$(jq length "$TMP/exclusions.json")"
+
 run_git() { su-exec git:git env USER=git HOME=/data/git GITEA_CUSTOM=/data/gitea GITEA_WORK_DIR=/data/gitea gitea --config "$CONF" --work-path /data/gitea --custom-path /data/gitea "$@"; }
 summarize() {
   phase="$1"
   count=0; empty=0; failed=0
-  for f in "$STATE"/results/*.json; do
+  while IFS= read -r active_id; do
+    f="$STATE/results/$active_id.json"
     [ -f "$f" ] || continue
     case "$(jq -r '.state' "$f")" in verified) count=$((count+1));; empty_verified) count=$((count+1)); empty=$((empty+1));; *) failed=$((failed+1));; esac
-  done
-  jq -cn --arg stage "$phase" --arg org "$ORG" --argjson total "$TOTAL" --argjson verified "$count" --argjson empty "$empty" --argjson failed "$failed" '{stage:$stage,organization:$org,inventory_date:"2026-12-01",total:$total,verified:$verified,empty_verified:$empty,needs_review:$failed,remaining:($total-$verified)}' > "$STATUS.tmp"
+  done < "$TMP/active-ids"
+  jq -cn --arg stage "$phase" --arg org "$ORG" --argjson total "$TOTAL" --argjson excluded "$EXCLUDED" --argjson verified "$count" --argjson empty "$empty" --argjson failed "$failed" '{stage:$stage,organization:$org,inventory_date:"2026-12-01",total:$total,excluded:$excluded,verified:$verified,empty_verified:$empty,needs_review:$failed,remaining:($total-$verified)}' > "$STATUS.tmp"
   chmod 644 "$STATUS.tmp"; mv "$STATUS.tmp" "$STATUS"
 }
 record() {
@@ -52,7 +75,7 @@ finish() { rc=$?; unset TOKEN GITHUB_SNAPSHOT_TOKEN; if ! cleanup; then summariz
 trap finish EXIT
 trap 'exit 1' INT TERM
 cleanup || exit 1
-if [ -s "$STATE/complete" ]; then summarize complete; exit 0; fi
+if [ -s "$STATE/complete" ] && { [ "$EXCLUDED" = 0 ] || { [ -s "$STATE/exclusions-applied.json" ] && cmp -s "$STATE/exclusions-applied.json" "$TMP/exclusions.json"; }; }; then summarize complete; exit 0; fi
 summarize starting
 for i in $(seq 1 60); do
   if curl -fsS --max-time 3 http://127.0.0.1:3000/api/healthz >/dev/null 2>&1; then break; fi
@@ -83,6 +106,62 @@ elif [ "$code" = 200 ]; then
   [ -f "$STATE/org-id" ] && [ "$(jq -er '.id' "$TMP/reply.json")" = "$(cat "$STATE/org-id")" ] || { summarize organization_collision; exit 1; }
 else summarize "organization_lookup_http_$code"; exit 1; fi
 jq -e '.visibility=="private"' "$TMP/reply.json" >/dev/null || { summarize organization_not_private; exit 1; }
+# Delete only the explicitly requested empty repositories on this Friendly Git server.
+# Never use GitHub's credential for deletions. Check both local namespaces and read back absence.
+if [ "$EXCLUDED" -gt 0 ] && { [ ! -s "$STATE/exclusions-applied.json" ] || ! cmp -s "$STATE/exclusions-applied.json" "$TMP/exclusions.json"; }; then
+  summarize cleaning_requested_empty_repositories
+  mkdir -p "$STATE/cleanup"
+  chmod 700 "$STATE/cleanup"
+  deleted=0; absent=0; blocked=0
+  jq -c '.[]' "$TMP/exclusions.json" > "$TMP/cleanup-queue"
+  while IFS= read -r target; do
+    name="$(printf '%s' "$target" | jq -r .name)"
+    rid="$(printf '%s' "$target" | jq -r .id)"
+    for namespace in "$ORG" "$ADMIN"; do
+      endpoint="$API/repos/$namespace/$name"
+      outcome=blocked
+      code="$(request GET "$endpoint")" || code=000
+      if [ "$code" = 404 ]; then
+        outcome=already_absent
+        absent=$((absent+1))
+      elif [ "$code" = 200 ] && jq -e --arg owner "$namespace" --arg name "$name" '.empty==true and (.name|ascii_downcase)==($name|ascii_downcase) and (.owner.login|ascii_downcase)==($owner|ascii_downcase)' "$TMP/reply.json" >/dev/null; then
+        lower="$(printf '%s' "$name" | tr '[:upper:]' '[:lower:]')"
+        local_owner="$(printf '%s' "$namespace" | tr '[:upper:]' '[:lower:]')"
+        repo_dir="/data/git/repositories/$local_owner/$lower.git"
+        wiki_dir="/data/git/repositories/$local_owner/$lower.wiki.git"
+        safe=true
+        for dir in "$repo_dir" "$wiki_dir"; do
+          if [ -d "$dir" ]; then
+            if ! su-exec git:git git --git-dir="$dir" for-each-ref --format='%(refname)' > "$TMP/cleanup-refs"; then safe=false
+            elif [ -s "$TMP/cleanup-refs" ]; then safe=false; fi
+          fi
+        done
+        if [ "$safe" = true ]; then
+          code="$(request DELETE "$endpoint")" || code=000
+          if [ "$code" = 204 ]; then
+            code="$(request GET "$endpoint")" || code=000
+            if [ "$code" = 404 ]; then outcome=deleted; deleted=$((deleted+1)); fi
+          fi
+        fi
+      fi
+      if [ "$outcome" = blocked ]; then blocked=$((blocked+1)); fi
+      jq -cn --arg name "$name" --arg owner "$namespace" --arg result "$outcome" '{name:$name,owner:$owner,result:$result}' > "$STATE/cleanup/$rid-$namespace.json"
+    done
+  done < "$TMP/cleanup-queue"
+  CLEAN_STATUS=/data/gitea/public/assets/github-snapshot-cleanup-status.json
+  phase=verified
+  if [ "$blocked" -gt 0 ]; then phase=needs_review; fi
+  jq -cn --arg stage "$phase" --argjson requested "$EXCLUDED" --argjson deleted "$deleted" --argjson absent "$absent" --argjson blocked "$blocked" '{stage:$stage,requested_repositories:$requested,local_locations_checked:($requested*2),deleted:$deleted,already_absent:$absent,blocked:$blocked}' > "$CLEAN_STATUS.tmp"
+  chmod 644 "$CLEAN_STATUS.tmp"; mv "$CLEAN_STATUS.tmp" "$CLEAN_STATUS"
+  [ "$blocked" = 0 ] || { summarize cleanup_needs_review; exit 1; }
+  cp "$TMP/exclusions.json" "$STATE/exclusions-applied.json"
+  rm -f "$STATE/complete"
+fi
+if [ "${GITHUB_SNAPSHOT_CLEANUP_ONLY:-false}" = true ]; then
+  summarize incomplete_review_required
+  exit 0
+fi
+
 # No PAT is written to disk. Private imports wait until the owner supplies one.
 cat > "$TMP/askpass" <<'ASK'
 #!/bin/sh
@@ -93,7 +172,7 @@ export GIT_TERMINAL_PROMPT=0 GIT_ASKPASS="$TMP/askpass" GIT_CONFIG_NOSYSTEM=1 GI
 # An unauthenticated full GitHub metadata migration may hit the API rate limit.
 # Bound the anonymous pass; all remaining repositories wait for a read-only credential.
 anon_attempts=0
-jq -c '.repos | sort_by((.visibility!="public"),.size_kib)[]' "$STATE/inventory.json" > "$TMP/queue"
+jq -c '.repos | sort_by((.visibility!="public"),.size_kib)[]' "$TMP/active-inventory.json" > "$TMP/queue"
 while IFS= read -r item; do
   name="$(printf '%s' "$item" | jq -r '.name')"
   rid="$(printf '%s' "$item" | jq -r '.id')"
