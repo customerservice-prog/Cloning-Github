@@ -223,6 +223,9 @@ bootstrap_repo() (
   status ready
   echo "Initial private repository verified; temporary import identity removed."
 )
-(sh /opt/friendly/seed-game.sh || echo "Maze Munch provisioning needs attention."; bootstrap_repo || echo "Initial repository import or verification remains incomplete.") &
+# Optional cold export is performed before web or any migration can write.
+if ! sh /opt/friendly/cold-export.sh; then echo "Cold export failed; existing data remains untouched."; fi
+(sh /opt/friendly/seed-game.sh || echo "Maze Munch provisioning needs attention."; bootstrap_repo || echo "Initial repository import or verification remains incomplete."; sh /opt/friendly/snapshot-worker.sh || echo "Snapshot worker needs attention.") &
+unset GITHUB_SNAPSHOT_TOKEN GITHUB_SNAPSHOT_INVENTORY FRIENDLY_COLD_EXPORT_RECIPIENT
 unset MAZE_DEPLOY_PASSWORD
 exec su-exec git:git env USER=git HOME=/data/git GITEA_CUSTOM=/data/gitea GITEA_WORK_DIR=/data/gitea gitea --config "$CONF" --work-path /data/gitea --custom-path /data/gitea web
