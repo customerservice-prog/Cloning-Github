@@ -19,6 +19,27 @@
   document.addEventListener("click",e=>{document.querySelectorAll("details.fg-menu[open],details.fg-filter[open],details.fg-quick-menu[open],details.fg-preview-menu[open],details.fg-guest-create[open]").forEach(d=>{if(!d.contains(e.target))d.open=false})});
   const dashboard=document.querySelector(".fg-dashboard");if(!dashboard)return;
   const signed=dashboard.dataset.fgSigned==="true";
+
+  // Preserve Vue's native repository links, filtering, paging and commit status icons.
+  // Add presentation-only labels so the project name is prominent and the owner is secondary.
+  const nativeRepoList=get("dashboard-repo-list");
+  if(signed&&nativeRepoList){
+    function labelProjectNames(){
+      nativeRepoList.querySelectorAll(".dashboard-repos .repo-list-link").forEach(a=>{
+        const name=a.querySelector(":scope > .tw-truncate");if(!name)return;
+        const full=name.textContent.trim(),slash=full.indexOf("/");
+        if(slash<1||slash===full.length-1)return;
+        name.classList.add("fg-project-label");
+        name.dataset.projectName=full.slice(slash+1);
+        name.dataset.projectOwner=full.slice(0,slash);
+        a.setAttribute("aria-label",full);
+        a.title=full;
+      });
+    }
+    labelProjectNames();
+    new MutationObserver(labelProjectNames).observe(nativeRepoList,{childList:true,subtree:true,characterData:true});
+  }
+
   const greeting=get("fg-greeting");if(greeting){const h=new Date().getHours();greeting.textContent=h<12?"Good morning":h<18?"Good afternoon":"Good evening"}
   const pinTip=get("fg-pin-tip");if(pinTip&&local.get("pin-tip-dismissed")==="yes")pinTip.hidden=true;
   get("fg-dismiss-pin")?.addEventListener("click",()=>{if(pinTip)pinTip.hidden=true;local.set("pin-tip-dismissed","yes")});

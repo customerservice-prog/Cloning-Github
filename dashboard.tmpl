@@ -5,16 +5,16 @@
       <div class="fg-nav-row fg-active" data-fg-view-row="home"><a class="fg-nav-link" href="#fg-home" data-fg-view="home">{{svg "octicon-home" 16}}<span>Home</span></a><button type="button" class="fg-pin" data-fg-pin="home" aria-label="Set Home as homepage" aria-pressed="true">{{svg "octicon-pin" 16}}</button></div>
       <div class="fg-nav-row" data-fg-view-row="feed"><a class="fg-nav-link" href="#fg-feed" data-fg-view="feed">{{svg "octicon-globe" 16}}<span>Feed</span></a><button type="button" class="fg-pin" data-fg-pin="feed" aria-label="Set Feed as homepage" aria-pressed="false">{{svg "octicon-pin" 16}}</button></div>
     </nav>
-    <section class="fg-pin-tip" id="fg-pin-tip">
-      <div class="fg-pin-tip-heading"><strong>Pin your homepage</strong><span class="fg-new">New</span></div>
-      <p>Choose whether Friendly Git opens to Home or Feed. Select the pin next to either one.</p>
-      <button type="button" class="fg-small-button" id="fg-dismiss-pin">Got it</button>
-    </section>
     <div class="fg-side-rule"></div>
     <div class="fg-section-heading fg-repo-heading"><span>Top repositories</span><a href="{{AppSubUrl}}/explore/repos" aria-label="Search repositories">{{svg "octicon-search" 16}}</a></div>
     {{template "user/dashboard/repolist" .}}
     <div class="fg-sidebar-actions"><a class="fg-green" href="{{AppSubUrl}}/repo/create">{{svg "octicon-plus" 14}} New</a><a href="{{AppSubUrl}}/repo/migrate" class="fg-outline">{{svg "octicon-repo-push" 14}} Import</a></div>
     <div class="fg-sidebar-context">{{template "user/dashboard/navbar" .}}</div>
+    <section class="fg-pin-tip" id="fg-pin-tip">
+      <div class="fg-pin-tip-heading"><strong>Pin your homepage</strong><span class="fg-new">New</span></div>
+      <p>Choose whether Friendly Git opens to Home or Feed. Select the pin next to either one.</p>
+      <button type="button" class="fg-small-button" id="fg-dismiss-pin">Got it</button>
+    </section>
   </aside>
   <div class="fg-content"><div class="fg-main">
     {{template "base/alert" .}}

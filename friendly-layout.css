@@ -224,3 +224,35 @@ body:has(.fg-dashboard) .page-footer{background:var(--color-body,#fff);border-to
 .repository.new-repo>.ui.container{max-width:840px!important}.repository.new-repo .ui.top.attached.header{background:transparent;border:0;padding:0 0 16px;font-size:24px;border-bottom:1px solid var(--color-secondary,#d0d7de)}.repository.new-repo .ui.attached.segment{border:0;box-shadow:none;padding:18px 0}
 @media(max-width:1100px){.fg-dashboard .fg-main{width:100%;max-width:876px}.fg-dashboard:before{left:max(235px,29vw)}.fg-dashboard .fg-sidebar{padding:16px 18px}.fg-dashboard .fg-content{padding:24px 20px}.fg-dashboard .fg-welcome h1{font-size:23px}.fg-dashboard .fg-search-hint{display:none}}
 @media(max-width:720px){.fg-dashboard:before{display:none}.fg-dashboard .fg-sidebar{max-height:none;position:relative;border-bottom:1px solid var(--color-secondary,#d0d7de);padding:14px}.fg-dashboard .fg-content{padding:20px 14px 40px}.fg-dashboard .fg-welcome h1{font-size:21px}.fg-dashboard .fg-quick{justify-content:flex-start;gap:7px}.fg-dashboard .fg-quick .fg-outline{padding:7px 9px}.fg-dashboard .fg-launch-banner{align-items:flex-start;flex-direction:column}.fg-banner-actions{width:100%;justify-content:space-between}.fg-mode-select{max-width:145px}.fg-mode-select select{max-width:110px}.fg-dashboard .fg-search-card textarea{font-size:14px}.fg-dashboard .fg-work-row{padding:12px}.fg-dashboard .fg-preview-menu{display:none}}
+
+/* Readable repository names: native list, no ellipsis and no horizontal clipping. */
+.fg-member-dashboard .fg-sidebar{overflow-x:hidden;padding-right:16px}
+.fg-member-dashboard .fg-sidebar .fg-side-nav{margin-bottom:8px}
+.fg-member-dashboard .fg-sidebar .fg-side-rule{margin:15px 0 16px}
+.fg-member-dashboard .fg-sidebar .fg-repo-heading{margin:0 0 10px;font-size:14px}
+.fg-member-dashboard .fg-sidebar #dashboard-repo-list{min-width:0;max-width:100%!important}
+.fg-member-dashboard #dashboard-repo-list .ui.two.item.menu{margin:0 0 10px;min-height:32px}
+.fg-member-dashboard #dashboard-repo-list .ui.two.item.menu>.item{padding:8px 5px!important;font-size:12px}
+.fg-member-dashboard #dashboard-repo-list .dashboard-repos,.fg-member-dashboard #dashboard-repo-list .dashboard-orgs{margin:0;min-width:0}
+.fg-member-dashboard #dashboard-repo-list .dashboard-repos>.ui.top.attached.header,.fg-member-dashboard #dashboard-repo-list .dashboard-orgs>.ui.top.attached.header{padding:8px 0!important;background:transparent;border:0!important;margin:0;font-size:13px}
+.fg-member-dashboard #dashboard-repo-list .repos-search{padding:6px 0 0!important;width:100%;margin:0!important}
+.fg-member-dashboard #dashboard-repo-list .repos-search .input{min-width:0;width:100%}
+.fg-member-dashboard #dashboard-repo-list .repos-search input{min-width:0;width:0;flex:1}
+.fg-member-dashboard #dashboard-repo-list .repos-filter{margin:4px 0 0!important;width:100%;min-width:0}
+.fg-member-dashboard #dashboard-repo-list .repos-filter .item{font-size:12px;padding:7px 5px!important;white-space:nowrap;min-height:30px}
+.fg-member-dashboard #dashboard-repo-list .ui.attached.table.segment{width:100%;min-width:0;margin:0!important;padding:3px 0!important;border:0!important}
+.fg-member-dashboard #dashboard-repo-list .repo-owner-name-list{width:100%;min-width:0;margin:0;padding:0}
+.fg-member-dashboard #dashboard-repo-list .repo-owner-name-list>li{padding:8px 6px!important;gap:5px;min-width:0;min-height:46px;border-radius:6px}
+.fg-member-dashboard #dashboard-repo-list .repo-owner-name-list>li:not(:last-child){border-bottom:1px solid var(--color-secondary,#d0d7de)}
+.fg-member-dashboard #dashboard-repo-list .repo-list-link{align-items:center;flex:1 1 0;min-width:0;gap:9px;color:var(--color-text,#1f2328)!important}
+.fg-member-dashboard #dashboard-repo-list .repo-list-link>.repo-list-icon{flex:0 0 16px;align-self:center}
+.fg-member-dashboard #dashboard-repo-list .repo-owner-name-list>li>a:not(.repo-list-link){flex:0 0 auto}
+.fg-member-dashboard #dashboard-repo-list .repo-list-link>.tw-truncate{flex:1 1 0;min-width:0;max-width:100%;white-space:normal!important;text-overflow:clip!important;overflow:visible!important;overflow-wrap:anywhere;word-break:normal;font-size:14px;font-weight:600;line-height:1.35}
+.fg-member-dashboard #dashboard-repo-list .repo-list-link>.fg-project-label{display:block!important;font-size:0!important;line-height:0!important}
+.fg-member-dashboard #dashboard-repo-list .fg-project-label::before{content:attr(data-project-name);display:block;white-space:normal;overflow-wrap:anywhere;font-size:14px;font-weight:650;line-height:1.35;color:var(--color-text,#1f2328)}
+.fg-member-dashboard #dashboard-repo-list .fg-project-label::after{content:attr(data-project-owner);display:block;white-space:normal;overflow-wrap:anywhere;font-size:11px;font-weight:400;line-height:1.35;margin-top:3px;color:var(--color-text-light,#656d76)}
+.fg-member-dashboard #dashboard-repo-list .repo-list-link:hover .fg-project-label::before{color:var(--color-primary,#0969da);text-decoration:underline}
+.fg-member-dashboard .fg-sidebar .fg-sidebar-actions{margin:11px 0 0}
+.fg-member-dashboard .fg-sidebar .fg-sidebar-context{margin-top:14px}
+.fg-member-dashboard .fg-sidebar .fg-pin-tip{margin-top:18px;font-size:12px;padding:12px}
+@media(max-width:720px){.fg-member-dashboard .fg-sidebar{padding:14px}.fg-member-dashboard #dashboard-repo-list .fg-project-label::before{font-size:15px}}
