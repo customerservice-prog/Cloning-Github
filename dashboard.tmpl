@@ -22,6 +22,7 @@
     {{template "base/alert" .}}
     <div id="fg-home" data-fg-pane="home">
       <div class="fg-welcome">{{svg "octicon-code" 24}}<h1><span id="fg-greeting">Welcome</span>, {{.SignedUser.Name}}!</h1><details class="fg-preview-menu"><summary><span class="fg-private">Preview</span>{{svg "octicon-triangle-down" 12}}</summary><div class="fg-mini-popover"><p>Customize your workspace using the sidebar pins.</p><a href="{{AppSubUrl}}/user/settings/appearance">Appearance settings</a></div></details></div>
+      {{if and .IsSigned .IsAdmin (not .MustChangePassword)}}{{if eq .SignedUser.Name "customerservice-prog"}}<div class="fg-banner" style="margin-bottom:16px"><div><strong>Cold storage · Encrypted backup</strong><p>Download your verified 86-repository snapshot directly to your external drive.</p></div><a class="fg-green" href="{{AppSubUrl}}/cold-storage">Download backup</a></div>{{end}}{{end}}
       <form class="fg-search-card ignore-dirty" id="fg-workspace-form" action="{{AppSubUrl}}/explore/repos" method="get">
         <label class="fg-sr" for="fg-workspace-search">Search your workspace</label>
         <textarea id="fg-workspace-search" name="q" placeholder="Search your repositories, issues, and pull requests…" autocomplete="off" rows="2"></textarea>

@@ -232,4 +232,13 @@ if ! sh /opt/friendly/cold-export.sh; then echo "Cold export failed; existing da
 (sh /opt/friendly/frontend-smoke.sh || echo "Frontend asset check needs attention.") &
 unset GITHUB_SNAPSHOT_TOKEN GITHUB_SNAPSHOT_INVENTORY FRIENDLY_COLD_EXPORT_RECIPIENT
 unset MAZE_DEPLOY_PASSWORD
+# Keep the native Gitea port unchanged. The separate download gateway is unprivileged.
+COLD_DIR=/data/cold-archives
+COLD_FILE="$COLD_DIR/friendly-git-2026-12-01.tar.gz.age"
+if [ -f "$COLD_FILE" ] && [ ! -L "$COLD_FILE" ] && [ -f "$COLD_FILE.sha256" ] && [ ! -L "$COLD_FILE.sha256" ]; then
+  (chgrp git "$COLD_DIR" "$COLD_FILE" "$COLD_FILE.sha256" && chmod 750 "$COLD_DIR" && chmod 640 "$COLD_FILE" "$COLD_FILE.sha256") || echo "Cold archive permission check needs attention."
+fi
+rm -f /data/gitea/public/assets/friendly-cold-gateway-status.json
+su-exec git:git env -i PATH=/usr/local/bin:/usr/bin:/bin HOME=/data/git node /opt/friendly/cold-download.cjs &
+(sh /opt/friendly/cold-download-smoke.sh || echo "Cold download smoke check needs attention.") &
 exec su-exec git:git env USER=git HOME=/data/git GITEA_CUSTOM=/data/gitea GITEA_WORK_DIR=/data/gitea gitea --config "$CONF" --work-path /data/gitea --custom-path /data/gitea web

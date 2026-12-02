@@ -13,5 +13,7 @@ COPY --from=maze-test /game /opt/friendly/maze-munch
 COPY seed-game.sh snapshot-worker.sh cold-export.sh directory-render.sh frontend-smoke.sh native-footer.tmpl /opt/friendly/
 RUN sh -n /opt/friendly/directory-render.sh && sh -n /opt/friendly/frontend-smoke.sh && node --check /opt/friendly/friendly-layout.js
 RUN chmod 755 /usr/local/bin/friendly-start && sh -n /usr/local/bin/friendly-start && sh -n /opt/friendly/seed-game.sh && sh -n /opt/friendly/snapshot-worker.sh && sh -n /opt/friendly/cold-export.sh
-EXPOSE 3000
+COPY cold-download.cjs cold-download.test.cjs cold-download-smoke.sh /opt/friendly/
+RUN node --check /opt/friendly/cold-download.cjs && node --test /opt/friendly/cold-download.test.cjs && sh -n /opt/friendly/cold-download-smoke.sh
+EXPOSE 3000 3001
 ENTRYPOINT ["/usr/local/bin/friendly-start"]
