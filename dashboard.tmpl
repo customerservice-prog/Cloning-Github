@@ -7,7 +7,9 @@
     </nav>
     <div class="fg-side-rule"></div>
     <div class="fg-section-heading fg-repo-heading"><span>Top repositories</span><a href="{{AppSubUrl}}/explore/repos" aria-label="Search repositories">{{svg "octicon-search" 16}}</a></div>
-    {{template "user/dashboard/repolist" .}}
+    {{if and .IsAdmin (eq .SignedUser.Name "customerservice-prog")}}
+    {{template "custom/friendly-repository-directory" .}}
+    {{else}}{{template "user/dashboard/repolist" .}}{{end}}
     <div class="fg-sidebar-actions"><a class="fg-green" href="{{AppSubUrl}}/repo/create">{{svg "octicon-plus" 14}} New</a><a href="{{AppSubUrl}}/repo/migrate" class="fg-outline">{{svg "octicon-repo-push" 14}} Import</a></div>
     <div class="fg-sidebar-context">{{template "user/dashboard/navbar" .}}</div>
     <section class="fg-pin-tip" id="fg-pin-tip">

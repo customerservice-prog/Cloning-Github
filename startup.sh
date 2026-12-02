@@ -20,6 +20,7 @@ mkdir -p /data/gitea/public/assets/maze-munch
 cp /opt/friendly/maze-munch/index.html /opt/friendly/maze-munch/style.css /opt/friendly/maze-munch/core.js /opt/friendly/maze-munch/game.js /data/gitea/public/assets/maze-munch/
 rm -f /data/gitea/public/assets/friendly_game_ready
 cp /opt/friendly/footer-content.tmpl /data/gitea/templates/base/footer_content.tmpl
+cp /opt/friendly/native-footer.tmpl /data/gitea/templates/base/footer.tmpl
 cp /opt/friendly/native-navbar.tmpl /data/gitea/templates/base/head_navbar.tmpl
 cp /opt/friendly/repo-header.tmpl /data/gitea/templates/repo/header.tmpl
 cp /opt/friendly/repo-home.tmpl /data/gitea/templates/repo/home.tmpl
@@ -223,9 +224,12 @@ bootstrap_repo() (
   status ready
   echo "Initial private repository verified; temporary import identity removed."
 )
+# Refresh the private, server-rendered directory from the live database.
+if ! sh /opt/friendly/directory-render.sh; then echo "Repository directory refresh failed; native directory remains available."; fi
 # Optional cold export is performed before web or any migration can write.
 if ! sh /opt/friendly/cold-export.sh; then echo "Cold export failed; existing data remains untouched."; fi
 (sh /opt/friendly/seed-game.sh || echo "Maze Munch provisioning needs attention."; bootstrap_repo || echo "Initial repository import or verification remains incomplete."; sh /opt/friendly/snapshot-worker.sh || echo "Snapshot worker needs attention.") &
+(sh /opt/friendly/frontend-smoke.sh || echo "Frontend asset check needs attention.") &
 unset GITHUB_SNAPSHOT_TOKEN GITHUB_SNAPSHOT_INVENTORY FRIENDLY_COLD_EXPORT_RECIPIENT
 unset MAZE_DEPLOY_PASSWORD
 exec su-exec git:git env USER=git HOME=/data/git GITEA_CUSTOM=/data/gitea GITEA_WORK_DIR=/data/gitea gitea --config "$CONF" --work-path /data/gitea --custom-path /data/gitea web

@@ -1,0 +1,35 @@
+{{if false}}
+<html><body><div>
+{{end}}
+		{{template "custom/body_inner_post" .}}
+	</div>
+	{{template "custom/body_outer_post" .}}
+	{{template "base/footer_content" .}}
+	{{ctx.ScriptImport "web_src/js/index.ts" "module"}}
+	{{template "custom/footer" .}}
+	<script nonce="{{ctx.CspScriptNonce}}" type="module">
+		// Let the native module finish and report a real failure without trapping the user in an alert.
+		const verifyFrontend = () => {
+			if (window.config?.frontendInited) {
+				document.documentElement.dataset.fgNativeFrontend = "ready";
+				return;
+			}
+			if (!window.config?.runModeIsProd) return;
+			document.documentElement.dataset.fgNativeFrontend = "unavailable";
+			if (document.getElementById("fg-native-recovery")) return;
+			const notice = document.createElement("aside");
+			notice.id = "fg-native-recovery";
+			notice.setAttribute("role", "status");
+			const label = document.createElement("span");
+			label.textContent = "Some advanced controls could not initialize. Your repositories are still available through the directory and navigation.";
+			const reload = document.createElement("a");
+			reload.href = location.href;
+			reload.textContent = "Reload";
+			notice.append(label, reload);
+			document.body.append(notice);
+		};
+		if (document.readyState === "complete") verifyFrontend();
+		else window.addEventListener("load", verifyFrontend, {once: true});
+	</script>
+</body>
+</html>

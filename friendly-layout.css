@@ -256,3 +256,21 @@ body:has(.fg-dashboard) .page-footer{background:var(--color-body,#fff);border-to
 .fg-member-dashboard .fg-sidebar .fg-sidebar-context{margin-top:14px}
 .fg-member-dashboard .fg-sidebar .fg-pin-tip{margin-top:18px;font-size:12px;padding:12px}
 @media(max-width:720px){.fg-member-dashboard .fg-sidebar{padding:14px}.fg-member-dashboard #dashboard-repo-list .fg-project-label::before{font-size:15px}}
+
+/* Owner directory: works independently of the native dashboard component. */
+.fg-directory{margin:12px 0;color:var(--color-text,var(--fg-text))}
+.fg-directory-heading{display:flex;align-items:center;gap:12px;margin:8px 0;font-size:14px}
+#fg-directory-count{font-size:12px;color:var(--color-text-light,var(--fg-muted))}
+#fg-directory-search{width:100%;min-width:0;padding:10px 12px;border:1px solid var(--color-secondary,var(--fg-border));border-radius:6px;color:inherit;background:var(--color-input-background,var(--fg-bg))}
+.fg-directory-links{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;padding:9px 0 5px}
+#fg-directory-list{display:flex;flex-direction:column;gap:3px;max-height:60vh;overflow:auto}
+.fg-directory-row{color:inherit!important;display:flex;align-items:center;gap:10px;padding:10px 8px;text-decoration:none!important;border-radius:7px;min-width:0}
+.fg-directory-row[hidden],#fg-directory-empty[hidden]{display:none!important}
+.fg-directory-row:hover{background:var(--color-hover,var(--fg-soft))}
+.fg-directory-row>span:last-child{min-width:0;flex:1}
+.fg-directory-row strong{display:block;font-size:14px;overflow-wrap:anywhere}
+.fg-directory-row small{display:block;font-size:11px;color:var(--color-text-light,var(--fg-muted));overflow-wrap:anywhere}
+.fg-directory-lock{font-size:13px;flex:none;opacity:.75}
+.fg-directory-status{font-size:11px;color:var(--color-text-light,var(--fg-muted));margin:9px 0 0}
+#fg-native-recovery{position:fixed;bottom:12px;right:12px;z-index:1001;display:flex;align-items:center;gap:10px;max-width:min(460px,calc(100vw - 24px));background:var(--color-body,#fff);border:1px solid var(--color-secondary,#d0d7de);border-radius:8px;padding:10px 12px;box-shadow:0 4px 14px #0002;font-size:12px}
+#fg-native-recovery a{flex:none}

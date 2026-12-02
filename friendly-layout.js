@@ -56,7 +56,53 @@
   function syncSearch(){const m=mode?.value||"repos",repo=selectedRepo();const target=m==="issues"?(repo?repo+"/issues":base+"/issues"):m==="pulls"?(repo?repo+"/pulls":base+"/pulls"):m==="code"?(repo?repo+"/search":base+"/explore/code"):base+"/explore/repos";if(form)form.action=target;if(hint)hint.textContent=m==="code"?"Code search":m==="issues"?"Issue search":m==="pulls"?"Pull request search":"Repository search";document.querySelectorAll("[data-fg-repo-action]").forEach(a=>{const kind=a.dataset.fgRepoAction;a.href=repo?(kind==="issue"?repo+"/issues/new":repo):base+"/explore/repos"})}
   mode?.addEventListener("change",syncSearch);scope?.addEventListener("change",syncSearch);syncSearch();
   search?.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();form?.requestSubmit()}});
-  if(signed&&scope){fetch(base+"/repo/search?private=true&limit=50",{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}}).then(r=>{if(!r.ok)throw Error("repo list");return r.json()}).then(j=>{if(!j.ok||!Array.isArray(j.data))return;for(const repo of j.data){const name=repo.full_name,path=href(repo.link||repo.html_url||"");if(typeof name!=="string"||!path||!path.startsWith(base+"/")||path.split("/").length!==base.split("/").length+2)continue;const opt=el("option",null,name);opt.value=path;scope.append(opt)}}).catch(()=>{});}
+  // The owner's real directory is available in server-rendered HTML, even if Vue fails.
+  // Never load a public inventory or grant access; all links are checked by Gitea itself.
+  const directory=get("fg-directory"), directoryList=get("fg-directory-list"), dirSearch=get("fg-directory-search");
+  function safeRepoPath(path){try{const p=href(path);if(!p)return null;const clean=p.slice(base.length);return p.startsWith(base+"/")&&/^\/[^/?#]+\/[^/?#]+$/.test(clean)?p:null}catch{return null}}
+  function syncDirectory(){
+    if(!directoryList)return;
+    const q=(dirSearch?.value||"").trim().toLowerCase();
+    const rows=Array.from(directoryList.querySelectorAll(".fg-directory-row"));
+    let matches=0;
+    for(const row of rows){const show=!(q&&!((row.dataset.fgName||"")+" "+(row.dataset.fgOwner||"")).toLowerCase().includes(q));row.hidden=!show;if(show)matches++;}
+    const count=get("fg-directory-count");if(count)count.textContent=String(rows.length);
+    const empty=get("fg-directory-empty");if(empty)empty.hidden=matches!==0;
+  }
+  function populateScope(repos){
+    if(!scope)return;
+    const old=scope.value;
+    scope.replaceChildren(new Option("All repositories",""));
+    for(const repo of repos){if(repo.full_name&&repo.path)scope.append(new Option(repo.full_name,repo.path));}
+    if(Array.from(scope.options).some(o=>o.value===old))scope.value=old;
+    syncSearch();
+  }
+  function initialDirectory(){
+    return Array.from(directoryList?.querySelectorAll(".fg-directory-row")||[]).map(row=>({full_name:row.dataset.fgOwner+"/"+row.dataset.fgName,path:safeRepoPath(row.getAttribute("href")||"")})).filter(r=>r.path);
+  }
+  async function fetchRepos(){
+    if(!signed||!scope)return;
+    const repos=[],seen=new Set();
+    for(let page=1;page<=20;page++){
+      const q=new URLSearchParams({private:"true",limit:"50",page:String(page),sort:"updated",order:"desc"});
+      const res=await fetch(base+"/repo/search?"+q,{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"},signal:AbortSignal.timeout(12000)});
+      if(!res.ok||!(res.headers.get("content-type")||"").includes("json"))throw Error("repository lookup unavailable");
+      const data=await res.json();if(!data.ok||!Array.isArray(data.data))throw Error("invalid repository lookup");
+      let added=0;
+      for(const repo of data.data){const name=repo.full_name,path=safeRepoPath(repo.link||repo.html_url||"");if(typeof name!=="string"||!path||seen.has(name))continue;seen.add(name);added++;repos.push({full_name:name,path,private:repo.private!==false});}
+      const total=Number(res.headers.get("X-Total-Count"));
+      if(!data.data.length||(total>0&&repos.length>=total)||added===0)break;
+    }
+    if(directoryList&&repos.length){
+      const frag=document.createDocumentFragment();
+      for(const repo of repos){const i=repo.full_name.indexOf("/");if(i<1)continue;const row=link("",repo.path,"fg-directory-row");row.dataset.fgOwner=repo.full_name.slice(0,i);row.dataset.fgName=repo.full_name.slice(i+1);const lock=el("span","fg-directory-lock",repo.private?"🔒":"📁");lock.setAttribute("aria-hidden","true");const words=el("span");words.append(el("strong",null,row.dataset.fgName),el("small",null,row.dataset.fgOwner));row.append(lock,words);frag.append(row);}
+      // Avoid replacing the verified directory with an incomplete response.
+      if(repos.length>=initialDirectory().length){directoryList.replaceChildren(frag);syncDirectory();populateScope(repos);if(get("fg-directory-status"))get("fg-directory-status").textContent="Live repository directory";return;}
+    }else if(!directoryList){populateScope(repos);return;}
+    throw Error("live directory incomplete");
+  }
+  if(directory){dirSearch?.addEventListener("input",syncDirectory);syncDirectory();populateScope(initialDirectory());}
+  if(signed&&scope)fetchRepos().catch(()=>{if(get("fg-directory-status"))get("fg-directory-status").textContent="Saved directory available. Open View all for the latest repositories.";});
   async function loadWorkList(id,kind){
     const panel=get(id);if(!signed||!panel)return;
     const route=base+"/"+kind;
